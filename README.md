@@ -7,7 +7,7 @@ weather, local date and temperature. The app is React (Vite) with the 3D view
 in [react-three-fiber](https://r3f.docs.pmnd.rs/).
 
 Cities: Hanoi, Ho Chi Minh City, Paris, New York, Sydney, Rome, Kuala Lumpur,
-Tokyo, London, Dubai, Cairo, Rio de Janeiro, San Francisco.
+Singapore, Tokyo, London, Dubai, Cairo, Rio de Janeiro, San Francisco.
 
 ## Run
 
@@ -29,8 +29,8 @@ bun run rodin      # Rodin asset batch: status | brief | bake (docs/rodin-pipeli
   *Condition*: *Current* follows each city's live (or typical) weather; a
   condition (Clear, Overcast, Fog, Rain, Snow) pins it for every city at its
   typical temperature and skips live weather. Snow never shows in Hanoi, Ho Chi
-  Minh City, Kuala Lumpur, Rio, Dubai or Cairo: pinned there, those cities keep
-  their typical weather.
+  Minh City, Kuala Lumpur, Singapore, Rio, Dubai or Cairo: pinned there, those
+  cities keep their typical weather.
   *Time of day*: *Local time* follows each city's clock (dawn before 08:00,
   dusk from 17:00 while the sun is up, dark 23:00–04:00); Dawn, Day, Dusk,
   Night or Dark pins the lighting, palette and city lights for every city.

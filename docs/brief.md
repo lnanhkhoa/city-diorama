@@ -7,8 +7,8 @@ trees, traffic and people, framed by a poster-style overlay (city name, live
 weather icon, local date, temperature). Visual reference: the `assets/` posters.
 
 ## Scope
-- 13 cities: Paris, New York, Sydney, Rome, Kuala Lumpur, Tokyo, London,
-  Dubai, Cairo, Rio de Janeiro, San Francisco, Hanoi, Ho Chi Minh City.
+- 14 cities: Paris, New York, Sydney, Rome, Kuala Lumpur, Singapore, Tokyo,
+  London, Dubai, Cairo, Rio de Janeiro, San Francisco, Hanoi, Ho Chi Minh City.
 - All geometry is built in code (no downloaded models); organic forms may be
   Rodin meshes baked into source. Textures are allowed (the kit trees draw
   theirs in code). One module per city.

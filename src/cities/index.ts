@@ -84,6 +84,17 @@ export const CITIES: CityDef[] = [
     snow: false,
   },
   {
+    slug: 'singapore',
+    name: 'Singapore',
+    country: 'Singapore',
+    lat: 1.2903,
+    lon: 103.8519,
+    timezone: 'Asia/Singapore',
+    theme: { bg: ['#e3f0ec', '#c9e2dc'], ink: '#1d2f33' },
+    fallback: { kind: 'cloudy', tempC: 31 },
+    snow: false,
+  },
+  {
     slug: 'tokyo',
     name: 'Tokyo',
     country: 'Japan',
