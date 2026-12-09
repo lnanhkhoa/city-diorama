@@ -7,14 +7,14 @@ import { CityPicker } from './ui/CityPicker';
 import { Fps } from './ui/Fps';
 import { Loader } from './ui/Loader';
 import { Toast, useToast } from './ui/Toast';
-import { WeatherMenu, type WeatherGroup } from './ui/WeatherMenu';
+import { WeatherMenu } from './ui/WeatherMenu';
 import { weatherIcon } from './ui/icons';
 import { POSTER_VIEW, composePoster } from './ui/poster';
 import { downloadBlob, shareCity } from './ui/share';
 import { applyTheme } from './ui/theme';
 import { formatLocalDate, type Daytime, type Weather } from './weather/api';
-import { WEATHER_LABEL, type WeatherKind } from './weather/codes';
-import { applyPin, asDaytime, asWeatherKind, pinFromSearch, writePin, type WeatherPin } from './weather/pin';
+import type { WeatherKind } from './weather/codes';
+import { applyPin, pinFromSearch, writePin, type WeatherPin } from './weather/pin';
 import { WeatherStore, typicalWeather } from './weather/store';
 import { surfaceFor, type Surface } from './weather/surface';
 
@@ -46,7 +46,7 @@ export function App() {
   /** Bumped when live weather lands in the store, so derived weather re-reads it. */
   const [, setWeatherVersion] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [weatherOpen, setWeatherOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const toast = useToast();
   const diorama = useRef<DioramaHandle>(null);
@@ -57,6 +57,8 @@ export function App() {
    */
   const knownWeather = (city: CityDef): Weather => applyPin((pin.kind ? null : weatherStore.fresh(city)) ?? typicalWeather(city), pin, city);
   const weather = knownWeather(current);
+  /** The city's own conditions, unpinned, behind the menu's Live and Local choices. */
+  const reported = applyPin(weatherStore.fresh(current) ?? typicalWeather(current), { kind: null, daytime: null }, current);
   const surface = surfaceFor(weather, current);
 
   /** City `step` places from `city` in display order, wrapping around. */
@@ -92,8 +94,7 @@ export function App() {
     if (!pin.kind) void weatherStore.prefetch(registry.CITIES).then((fetched) => fetched && setWeatherVersion((v) => v + 1));
   };
 
-  const onWeatherChange = (group: WeatherGroup, value: string) => {
-    const next = group === 'weather' ? { ...pin, kind: asWeatherKind(value) } : { ...pin, daytime: asDaytime(value) };
+  const onPinChange = (next: WeatherPin) => {
     setPin(next);
     const url = new URL(location.href);
     writePin(url.searchParams, next);
@@ -140,7 +141,7 @@ export function App() {
   }, [registry]);
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (pickerOpen || menuOpen || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (pickerOpen || weatherOpen || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.key === 'ArrowRight') go(1);
     else if (e.key === 'ArrowLeft') go(-1);
     else if (e.key === '/') {
@@ -197,17 +198,9 @@ export function App() {
           </a>
           <Fps />
         </div>
-        <div className="top-actions">
-          <WeatherMenu
-            value={{ weather: pin.kind ?? 'current', time: pin.daytime ?? 'local' }}
-            onChange={onWeatherChange}
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-          />
-          <button className="menu-btn" type="button" aria-haspopup="dialog" aria-controls="city-menu" aria-keyshortcuts="/" title="Choose a city (/)" onClick={openPicker}>
-            All cities
-          </button>
-        </div>
+        <button className="menu-btn" type="button" aria-haspopup="dialog" aria-controls="city-menu" aria-keyshortcuts="/" title="Choose a city (/)" onClick={openPicker}>
+          All cities
+        </button>
       </header>
 
       <section className="poster">
@@ -215,17 +208,15 @@ export function App() {
         <h1 className="city" aria-live="polite">
           {current.name}
         </h1>
-        <div className="meta">
-          <div className="icon" dangerouslySetInnerHTML={{ __html: weatherIcon(weather.kind, weather.daytime) }} />
-          <p className="temp">{`${Math.round(weather.tempC)}°C`}</p>
-          <div className="info">
-            <p className="date">{formatLocalDate(current.timezone)}</p>
-            <p className="condition" aria-live="polite">
-              {weather.live && <span className="dot" />}
-              {`${weather.live ? 'Live' : 'Typical'} · ${WEATHER_LABEL[weather.kind]}`}
-            </p>
-          </div>
-        </div>
+        <WeatherMenu
+          city={current}
+          weather={weather}
+          reported={reported}
+          pin={pin}
+          onPinChange={onPinChange}
+          open={weatherOpen}
+          onOpenChange={setWeatherOpen}
+        />
       </section>
 
       <footer className="bottombar">

@@ -20,6 +20,9 @@ const WEATHER_THEME: Record<Exclude<WeatherKind, 'clear'>, Theme> = {
   snow: { bg: ['#d6e4f2', '#bfd3e8'], ink: '#27364a' },
 };
 
+/** Sky swatch per phase in the weather menu: the palette the page turns to, with a clear blue for day (whose palette follows city and weather). */
+export const SKY: Record<Daytime, Theme> = { ...PHASE_THEME, day: { bg: ['#cde5f2', '#9fc6e3'], ink: '#1f3346' } };
+
 export function themeFor(city: CityDef, daytime: Daytime, kind: WeatherKind): Theme {
   if (daytime !== 'day') return PHASE_THEME[daytime];
   return kind === 'clear' ? city.theme : WEATHER_THEME[kind];

@@ -27,3 +27,23 @@ const ICONS: Record<WeatherKind, string> = {
 export function weatherIcon(kind: WeatherKind, daytime: Daytime): string {
   return kind === 'clear' && !isLit(daytime) ? MOON : ICONS[kind];
 }
+
+const HORIZON = '<path d="M6 34h36M14 34a10 10 0 0 1 20 0"/>';
+const DAYTIME_ICONS: Record<Daytime, string> = {
+  dawn: svg(`${HORIZON}<path d="M24 8v10M19 13l5-5 5 5"/>`),
+  day: SUN,
+  dusk: svg(`${HORIZON}<path d="M24 8v10M19 13l5 5 5-5"/>`),
+  night: MOON,
+  dark: svg('<path d="M27 11a13 13 0 1 0 8 21A11 11 0 0 1 27 11z"/><path d="M38 8v6M35 11h6"/>'),
+};
+
+export const daytimeIcon = (daytime: Daytime): string => DAYTIME_ICONS[daytime];
+
+/** Clock face showing `hour:minute`. */
+export function clockIcon(hour: number, minute: number): string {
+  const hand = (turns: number, length: number) => {
+    const a = turns * 2 * Math.PI;
+    return `M24 24L${(24 + Math.sin(a) * length).toFixed(1)} ${(24 - Math.cos(a) * length).toFixed(1)}`;
+  };
+  return svg(`<circle cx="24" cy="24" r="16"/><path d="${hand(((hour % 12) + minute / 60) / 12, 8)}${hand(minute / 60, 12)}"/>`);
+}
