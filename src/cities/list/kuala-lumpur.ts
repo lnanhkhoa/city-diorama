@@ -11,15 +11,15 @@ import MURUGAN from '../shapes/murugan-statue.shape';
 // Petronas stainless steel: a pewter grey, so the fine ribbon windows read as texture, not as stripes.
 const SILVER = mat(0xb4b7ba, { roughness: 0.35, metalness: 0.55 });
 // Samad's terracotta hip roof (the shophouse terraces have their own roof colour).
-const TERRA = mat(0xc8663f, { roughness: 0.8 });
+const TERRA = mat(0xc8663f, { roughness: 0.8, tex: 'tile' });
 // Copper onion domes: metallic, so they read apart from the matte terracotta roofs.
 const COPPER = mat(0xb8795a, { roughness: 0.35, metalness: 0.6 });
-const CREAM = mat(0xf0e2c4);
+const CREAM = mat(0xf0e2c4, { tex: 'plaster' });
 // Samad's cream sandstone walls, as the poster draws them (the real building is red brick).
-const SAMAD_WALL = mat(0xdcc4a2);
+const SAMAD_WALL = mat(0xdcc4a2, { tex: 'brick' });
 // The two colonial blocks: lighter walls and a darker, lower roof than Samad, so they support it.
-const OLD_WALL = mat(0xece3d0);
-const OLD_ROOF = mat(0x8c4b38, { roughness: 0.8 });
+const OLD_WALL = mat(0xece3d0, { tex: 'plaster' });
+const OLD_ROOF = mat(0x8c4b38, { roughness: 0.8, tex: 'tile' });
 // Masjid Jamek's minarets: brick red with thin white bands.
 const MINARET_BRICK = mat(0xc9715b);
 const ROCK = mat(0xb7a48b, { flat: true });
@@ -33,16 +33,16 @@ const TRACK = mat(0xb9bec4, { roughness: 0.6, metalness: 0.2 });
 const RAINBOW = [0xd9473f, 0xf08a3a, 0xf2cd48, 0x6cbf5c, 0x4f9bd6, 0x8a5fc4].map((c) => mat(c));
 // Shophouse terraces: muted cream, ochre, pale green, salmon and white-cream fronts under terracotta roofs.
 const SHOP_WALLS = [0xe9dcc0, 0xd9b27a, 0xc9d3ad, 0xe3a98c, 0xf0e6d2];
-const SHOP_ROOF = mat(0xad6449, { roughness: 0.8 });
+const SHOP_ROOF = mat(0xad6449, { roughness: 0.8, tex: 'tile' });
 // Shopfront awnings on the office towers.
 const AWNINGS = [0xc8433a, 0x2f6f5e, 0xd9a03a];
 // KL lawns: olive greens, as the poster draws them (the kit's grass reads lime here).
-const KL_LAWN = mat(0x7a9a52);
-const KL_LAWN_DARK = mat(0x5f8442);
+const KL_LAWN = mat(0x7a9a52, { tex: 'grass' });
+const KL_LAWN_DARK = mat(0x5f8442, { tex: 'grass' });
 // Traffic: white, silver, black, red, blue and grey cars.
 const CAR_PALETTE = [0xf2efe6, 0xb9bec4, 0x2b2b33, 0xc8433a, 0x3d6fb6, 0x7a8590];
 // River: stone parapet walls and a desaturated teal, as the poster draws the Klang.
-const EMBANK = mat(0xcdbb9c);
+const EMBANK = mat(0xcdbb9c, { tex: 'stone' });
 const KL_WATER = waterMat(0x5f9aae);
 // Monorail accent band.
 const MONORAIL_RED = mat(0xc8433a);
@@ -436,7 +436,7 @@ function oldBlock(p: Place, w: number, d: number): THREE.Group {
 function shophouseRow(p: Place, n: number, i0: number): THREE.Group {
   const g = group(p);
   const gh = 0.5;
-  g.add(box(n, gh, 1.3, mat(0xe9dcc0), { z: -0.25 }));
+  g.add(box(n, gh, 1.3, mat(0xe9dcc0, { tex: 'plaster' }), { z: -0.25 }));
   g.add(arcade(n, gh, 3 * n, CREAM, { z: 0.82 }));
   for (let s = 0; s < Math.ceil(n / 2); s++) {
     const units = Math.min(2, n - 2 * s);
@@ -445,7 +445,7 @@ function shophouseRow(p: Place, n: number, i0: number): THREE.Group {
     for (let k = 0; k < units; k++) {
       const i = 2 * s + k;
       const ux = -n / 2 + i + 0.5;
-      const wall = mat(SHOP_WALLS[(i0 + i) % SHOP_WALLS.length]);
+      const wall = mat(SHOP_WALLS[(i0 + i) % SHOP_WALLS.length], { tex: 'plaster' });
       const shutter = (i0 + i) % 2 ? mat(0x4f7a52) : mat(0x6b4a33);
       g.add(box(1.0, top - gh, 1.8, wall, { x: ux, y: gh }));
       for (const wx of [-0.22, 0.22]) {
@@ -499,8 +499,8 @@ function officeTower(x: number, z: number, w: number, d: number, h: number, wall
 // hand (+x). Its thin base plate is sunk into the top plinth block.
 function murugan(p: Place): THREE.Group {
   const g = group(p);
-  g.add(box(1.5, 0.45, 1.1, mat(0xe3d6b8)));
-  g.add(box(1.2, 0.22, 0.8, mat(0xd2c4a3), { y: 0.45 }));
+  g.add(box(1.5, 0.45, 1.1, mat(0xe3d6b8, { tex: 'stone' })));
+  g.add(box(1.2, 0.22, 0.8, mat(0xd2c4a3, { tex: 'stone' }), { y: 0.45 }));
   g.add(shape(MURUGAN, [GOLD], { y: 0.67 - 0.05 * MURUGAN_H, height: MURUGAN_H, smooth: true }));
   return g;
 }
@@ -730,7 +730,7 @@ export default function build(): CityScene {
   root.add(petronas({ x: -6.4, z: -2.0, ry: Math.PI / 4 }));
   // Suria KLCC podium at the tower bases: banded mall block, a curved two-storey glazed front between the annexes, and the
   // fountain pool in front of it.
-  root.add(building({ x: -7.5, z: -0.9, w: 4.0, d: 2.2, h: 0.55, ry: Math.PI / 4, wall: mat(0xcfd6dc), windows: 'bands', floorH: 0.28, plain: true }));
+  root.add(building({ x: -7.5, z: -0.9, w: 4.0, d: 2.2, h: 0.55, ry: Math.PI / 4, wall: mat(0xcfd6dc, { tex: 'concrete' }), windows: 'bands', floorH: 0.28, plain: true }));
   const suriaFront = Array.from({ length: 13 }, (_, i): XZ => [Math.cos((Math.PI * i) / 12), 1.0 + Math.sin((Math.PI * i) / 12) * 0.5]);
   root.add(group({ x: -7.5, z: -0.9, ry: Math.PI / 4 },
     prism(suriaFront, 0.3, windowMaterial),
@@ -750,12 +750,12 @@ export default function build(): CityScene {
   root.add(masjidJamek({ x: -0.95, y: 0.065, z: -2.2 }));
 
   // --- City fabric ---
-  root.add(officeTower(-8.1, 6.6, 1.7, 1.7, 3.6, mat(0xd08a68), { windows: 'grid', awning: AWNINGS[0] }));
-  root.add(officeTower(-8.5, 3.9, 1.3, 1.5, 4.7, mat(0xeef0f0), { windows: 'none', awning: AWNINGS[1], fins: true }));
+  root.add(officeTower(-8.1, 6.6, 1.7, 1.7, 3.6, mat(0xd08a68, { tex: 'plaster' }), { windows: 'grid', awning: AWNINGS[0] }));
+  root.add(officeTower(-8.5, 3.9, 1.3, 1.5, 4.7, mat(0xeef0f0, { tex: 'concrete' }), { windows: 'none', awning: AWNINGS[1], fins: true }));
   root.add(oldBlock({ x: -6.0, z: 8.5 }, 3.4, 1.7));
   root.add(oldBlock({ x: -5.7, z: 4.9 }, 1.8, 2.4));
-  root.add(officeTower(4.7, 2.0, 1.5, 1.5, 4.8, mat(0xd4d8dc), { windows: 'grid', awning: AWNINGS[2] }));
-  root.add(officeTower(6.7, 3.0, 1.5, 1.6, 3.9, mat(0xc9d1d8), { windows: 'bands', floorH: 0.7, awning: AWNINGS[0] }));
+  root.add(officeTower(4.7, 2.0, 1.5, 1.5, 4.8, mat(0xd4d8dc, { tex: 'concrete' }), { windows: 'grid', awning: AWNINGS[2] }));
+  root.add(officeTower(6.7, 3.0, 1.5, 1.6, 3.9, mat(0xc9d1d8, { tex: 'concrete' }), { windows: 'bands', floorH: 0.7, awning: AWNINGS[0] }));
   root.add(officeTower(3.6, 9.15, 1.5, 1.2, 2.6, mat(0x8fa3b3, { roughness: 0.2, metalness: 0.4 }), { windows: 'none', awning: AWNINGS[1], bands: true }));
   // Shophouse terraces, clear of the z = 6 road (z 5.45–6.55): five units facing the front edge, three facing the right edge.
   root.add(shophouseRow({ x: 6.3, z: 7.5 }, 5, 0));
@@ -763,8 +763,10 @@ export default function build(): CityScene {
   // Merdeka 118's low glazed podium pavilion, fully on the forecourt pavement.
   root.add(building({ x: 3.7, z: -5.0, w: 1.4, d: 0.9, h: 0.55, wall: mat(0x9fb3c3, { roughness: 0.25, metalness: 0.3 }), roof: 'flat', windows: 'bands', floorH: 0.27, plain: true }));
 
-  // Monorail running beside the river and over the east leg.
-  root.add(monorail(anim, [[-1.4, 9.0], [-1.4, 0.2], [-0.6, -0.8], [9.2, -0.8]]));
+  // Monorail running beside the river and over the east leg. It crosses the main river at z 0.3, well in front of Masjid
+  // Jamek (whose forecourt starts at z −1.4), and only turns north to z −0.8 beyond the river's east bank.
+  const MONORAIL: XZ[] = [[-1.4, 9.0], [-1.4, 0.3], [2.4, 0.3], [3.4, -0.8], [9.2, -0.8]];
+  root.add(monorail(anim, MONORAIL));
 
   // --- Vegetation ---
   root.add(row(-9.2, -4.8, -5.6, -4.8, 5, (x, z, i) => T(x, z, 1.0 + (i % 2) * 0.2, i % 2 ? 'round' : 'palm')));
@@ -791,9 +793,15 @@ export default function build(): CityScene {
   // South of the right terrace (it spans z 2.4–5.4), so the palms stand clear of it.
   root.add(row(9.3, 0.0, 9.3, 2.2, 3, (x, z) => T(x, z, 0.9, 'palm')));
   root.add(scatter({ x: 5.2, z: -9.0, w: 2.2, d: 1.2 }, 4, rng(106), (x, z, i) => T(x, z, 1.0, i % 2 ? 'round' : 'palm'), (x, z) => inRect(x, z, 3.9, -7.5, 1.55, 1.25, 0.4)));
-  // Riverside park trees: off the path, at least 0.4 from the monorail line (z −0.8), clear of the two towers and the palm row.
+  // Riverside park trees: off the path, at least 0.4 from the monorail line, clear of the two towers and the palm row.
+  const nearTrack = (x: number, z: number) =>
+    MONORAIL.slice(1).some(([bx, bz], i) => {
+      const [ax, az] = MONORAIL[i];
+      const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+      return Math.hypot(x - (ax + (bx - ax) * t), z - (az + (bz - az) * t)) < 0.4;
+    });
   root.add(scatter({ x: 6.0, z: 0.6, w: 7.2, d: 2.2 }, 11, rng(105), (x, z, i) => T(x, z, 0.9, i % 4 === 3 ? 'palm' : 'round'),
-    (x, z) => Math.abs(z - 0.6) < 0.3 || z < -0.4 || x > 9.0 || inRect(x, z, 4.7, 2.0, 0.95, 0.95) || inRect(x, z, 6.7, 3.0, 0.95, 1.0)));
+    (x, z) => Math.abs(z - 0.6) < 0.3 || z < -0.4 || x > 9.0 || nearTrack(x, z) || inRect(x, z, 4.7, 2.0, 0.95, 0.95) || inRect(x, z, 6.7, 3.0, 0.95, 1.0)));
   // Bukit Nanas forest: a ring of trees on the KL Tower mound, standing on its surface.
   for (let k = 0; k < 12; k++) {
     const a = (k * Math.PI) / 6 + (k % 2) * 0.2;
@@ -814,7 +822,7 @@ export default function build(): CityScene {
   // Merdeka forecourt patch (top 0.045); the rest of the pavement is 0.04, the bare tile 0 under the Batu steps.
   const onForecourt = (x: number, z: number) => Math.abs(x - 5.6) < 1.3 && Math.abs(z + 4.6) < 1.1;
   const kl = (x: number, z: number, i: number, y: number, brolly = false) =>
-    person({ x, y, z, color: COATS[i % COATS.length], umbrella: brolly ? UMBRELLAS[i % UMBRELLAS.length] : undefined });
+    person({ x, y, z, color: COATS[i % COATS.length], umbrella: brolly ? UMBRELLAS[i % UMBRELLAS.length] : undefined, parasol: brolly });
   const pave = (x: number, z: number, i: number) => kl(x, z, i, onForecourt(x, z) ? 0.045 : 0.04, i % 5 === 3);
   const offTree = (x: number, z: number) => treeSpots.some(([tx, ty]) => Math.hypot(x - tx, z - ty) < 0.45);
   // Standing groups: Suria KLCC front (off the podium, the fountain pool, the camera-side annex and the trees), the Merdeka

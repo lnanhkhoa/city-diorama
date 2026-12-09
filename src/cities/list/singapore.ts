@@ -9,12 +9,12 @@ type P2 = [number, number];
 type V3 = THREE.Vector3;
 
 const WATER = waterMat(0x3a96ab);
-const PAVE = mat(0xd9d5cb, { roughness: 0.9 });
-const PROM = mat(0xcdc5b4);
-const PLAZA = mat(0xe4ded0);
-const DECK = mat(0xb48d62);
-const SEAWALL = mat(0xa8a296);
-const RD = mat(0x5b6169, { roughness: 0.95, surface: 'road' });
+const PAVE = mat(0xd9d5cb, { roughness: 0.9, tex: 'pavers' });
+const PROM = mat(0xcdc5b4, { tex: 'pavers' });
+const PLAZA = mat(0xe4ded0, { tex: 'pavers' });
+const DECK = mat(0xb48d62, { tex: 'plank' });
+const SEAWALL = mat(0xa8a296, { tex: 'stone' });
+const RD = mat(0x5b6169, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
 // White landmarks (Merlion, ArtScience, Flyer, SkyPark) are floodlit at night.
 const WHITE = floodMat(0xf3f3ef, 0xe6efff, 0.55, { roughness: 0.45 });
 const WHITE_FLAT = floodMat(0xf1f0ea, 0xfff0d8, 0.5, { roughness: 0.5, flat: true });
@@ -34,9 +34,9 @@ const ESPL_SHELL = floodMat(0x5f6f78, 0xffc777, 0.5, { roughness: 0.3 });
 const ESPL_FIN = mat(0xaeb3b2, { roughness: 0.4, metalness: 0.4, flat: true });
 const HELIX_STEEL = floodMat(0xd4dade, 0xb8f0ff, 0.6, { roughness: 0.35 });
 const JET = mat(0xe3f4fb, { roughness: 0.15, transparent: true, opacity: 0.82, surface: 'none' });
-const GRANITE = floodMat(0xbfbaae, 0xffc988, 0.4);
-const GRANITE_DARK = mat(0xa7a297);
-const TERRA = mat(0xc4673f, { roughness: 0.8 });
+const GRANITE = floodMat(0xbfbaae, 0xffc988, 0.4, { tex: 'stone' });
+const GRANITE_DARK = mat(0xa7a297, { tex: 'stone' });
+const TERRA = mat(0xc4673f, { roughness: 0.8, tex: 'tile' });
 const SHOP_WALLS = [0xf3cfc6, 0xc3e0d2, 0xf4dfa0, 0xc4d6ea, 0xf3ebdc];
 const SHUTTERS = [0x2f7a72, 0x8a4a3a, 0x2f5f95];
 // Light tropical clothes.
@@ -229,7 +229,7 @@ function marinaBaySands(): THREE.Group {
   const side: P2[] = [[0, 0], ...atrium];
   for (let i = 0; i <= 16; i++) side.push([outer((H * i) / 16), (H * i) / 16]);
   side.push([0, H]);
-  const endWall = mat(0xe6e9ea, { roughness: 0.6 });
+  const endWall = mat(0xe6e9ea, { roughness: 0.6, tex: 'concrete' });
   // ry = π/2 turns the profile's x into world -z, so depth runs back from the bay.
   for (const x of MBS_X) {
     g.add(profile(side, W, glass, { x, z: MBS_BAY, ry: Math.PI / 2 }));
@@ -276,7 +276,7 @@ function marinaBaySands(): THREE.Group {
   // The Shoppes: a long, low podium on the waterfront under four curved roofs that rise toward the bay. It stands
   // clear of Bayfront Avenue behind it, so the road shows over its low back edge from the default corner.
   const front = -4.55;
-  g.add(box(8.2, 0.5, 1.4, mat(0xdad8d1), { x: 5.2, z: front - 0.7 }));
+  g.add(box(8.2, 0.5, 1.4, mat(0xdad8d1, { tex: 'concrete' }), { x: 5.2, z: front - 0.7 }));
   g.add(box(7.9, 0.34, 0.03, windowMaterial, { x: 5.2, y: 0.08, z: front + 0.01 }));
   for (let i = 0; i <= 20; i++) g.add(box(0.035, 0.44, 0.07, M.white, { x: 1.25 + i * 0.395, y: 0.04, z: front + 0.03 }));
   g.add(box(8.3, 0.035, 0.34, M.white, { x: 5.2, y: 0.47, z: front + 0.16 }));
@@ -466,7 +466,7 @@ function helixBridge(): THREE.Group {
   const g = group();
   const len = HELIX_LEN;
   const top = HELIX.deck + 0.07;
-  const slab = mat(0x9a948a);
+  const slab = mat(0x9a948a, { tex: 'concrete' });
   const edge = (side: number): P2[] => Array.from({ length: 25 }, (_, i) => {
     const f = helixFrame(i / 24);
     return [f.c.x + f.n.x * 0.36 * side, f.c.z + f.n.z * 0.36 * side];
@@ -545,7 +545,7 @@ function flyer(p: Place, anim: Animator): THREE.Group {
     wheel.rotation.x += dt * 0.045;
   });
   g.add(wheel);
-  const terminal = mat(0xd9dcdc);
+  const terminal = mat(0xd9dcdc, { tex: 'concrete' });
   for (const s of [-1, 1]) {
     g.add(beam([s * 0.85, 0, 0], [s * 0.38, hubY, 0], 0.17, steel));
     for (const f of [-1, 1]) g.add(beam([s * 0.9, 0, f * 1.9], [s * 0.4, hubY - 0.05, 0], 0.03, cable));
@@ -671,7 +671,7 @@ function conservatory(p: Place, len: number, wid: number, h: number, peak: numbe
 /** UOB Plaza One: granite cubes stacked at alternating 45° turns under a flat octagonal cap. */
 function uobPlaza(p: Place): THREE.Group {
   const g = group(p);
-  const stone = mat(0xcfc8b9);
+  const stone = mat(0xcfc8b9, { tex: 'stone' });
   let y = 0;
   for (const [w, top, turn] of [[1.45, 4.4, 0], [1.25, 7.0, 1], [1.05, 8.9, 0], [0.85, 10.0, 1]] as const) {
     g.add(building({ y, ry: (turn * Math.PI) / 4, w, d: w, h: top - y, wall: stone, windows: 'bands', floorH: 0.42, plain: true }));
@@ -731,7 +731,7 @@ function fullerton(p: Place, w: number, d: number): THREE.Group {
   g.add(box(w + 0.06, 0.12, d + 0.06, GRANITE, { y: 1.18 }));
   g.add(box(w, 0.36, d, GRANITE, { y: 1.3 }));
   g.add(box(w + 0.1, 0.05, d + 0.1, GRANITE, { y: 1.66 }));
-  g.add(box(w - 0.3, 0.06, d - 0.3, mat(0x9a9a96), { y: 1.71 }));
+  g.add(box(w - 0.3, 0.06, d - 0.3, mat(0x9a9a96, { tex: 'concrete' }), { y: 1.71 }));
   // Glazed atrium over the old courtyard.
   g.add(gableRoof(w * 0.5, d * 0.34, 0.14, windowMaterial, { y: 1.77 }));
   for (const [len, off, ry] of [[w, d / 2, 0], [w, d / 2, Math.PI], [d, w / 2, Math.PI / 2], [d, w / 2, -Math.PI / 2]] as const) {
@@ -762,7 +762,7 @@ function shophouses(p: Place, n: number): THREE.Group {
   const gh = 0.42;
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * w;
-    const wall = mat(SHOP_WALLS[i % SHOP_WALLS.length]);
+    const wall = mat(SHOP_WALLS[i % SHOP_WALLS.length], { tex: 'plaster' });
     const shutter = mat(SHUTTERS[(i * 2 + 1) % SHUTTERS.length]);
     const top = 1.24 + (i % 3 === 1 ? 0.1 : 0);
     // Five-foot way: the ground floor sits back behind two piers, its shopfront lit.
@@ -790,7 +790,7 @@ function shophouses(p: Place, n: number): THREE.Group {
 function lauPaSat(p: Place): THREE.Group {
   const g = group(p);
   const iron = floodMat(0xe9e4d6, 0xffd08a, 0.35);
-  const roof = mat(0x8f4a36, { roughness: 0.8, flat: true });
+  const roof = mat(0x8f4a36, { roughness: 0.8, flat: true, tex: 'tile' });
   g.add(cylinder(0.78, 0.78, 0.05, PLAZA, { segments: 8 }));
   for (let i = 0; i < 16; i++) {
     const a = ((i + 0.5) / 16) * Math.PI * 2;
@@ -864,7 +864,7 @@ export default function build(): CityScene {
     [-4.45, -7.05, 1.1, 0.9, 5.7, 0x8fb4cf, 'bands'], [-8.3, -5.35, 1.7, 1.0, 5.5, 0xcfc6b4, 'bands'], [-6.9, -5.4, 0.9, 0.9, 3.2, 0xe3ddd0, 'grid'],
   ];
   for (const [x, z, w, d, h, wall, windows] of offices) {
-    root.add(building({ x, z, w, d, h, wall: mat(wall), windows, floorH: 0.45, plain: true }));
+    root.add(building({ x, z, w, d, h, wall: mat(wall, { tex: 'concrete' }), windows, floorH: 0.45, plain: true }));
     root.add(box(w * 0.5, 0.22, d * 0.5, M.concrete, { x, y: h, z }));
   }
   root.add(shophouses({ x: -4.1, z: -5.52 }, 6));

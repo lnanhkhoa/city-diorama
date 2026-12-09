@@ -6,30 +6,40 @@ import {
 import treviSculptures from '../shapes/trevi-sculptures.shape';
 import type { CityScene } from '../types';
 
-const TRAV = mat(0xd3c09c);
-const TRAV_D = mat(0xbfa982);
-const TRAV_L = mat(0xe3d6bb);
+const TRAV = mat(0xd3c09c, { tex: 'stone' });
+const TRAV_D = mat(0xbfa982, { tex: 'stone' });
+const TRAV_L = mat(0xe3d6bb, { tex: 'stone' });
 const COLUMN = mat(0xe8dfcc);
 const DARK = mat(0x3d332b);
-const ROOF = mat(0xb85a39);
-const ROOF2 = mat(0xc76b44);
+const ROOF = mat(0xb85a39, { tex: 'tile' });
+const ROOF2 = mat(0xc76b44, { tex: 'tile' });
 const GREY_DOME = mat(0xa5a8aa, { roughness: 0.6 });
-const PAVE = mat(0xa6a8ac);
-const PLAZA = mat(0xc4c0b6);
+const PAVE = mat(0xa6a8ac, { tex: 'cobble' });
+const PLAZA = mat(0xc4c0b6, { tex: 'pavers' });
 const WATER = waterMat(0x58aecf);
 const TURQ = waterMat(0x5ec8c6);
-const LEAD = mat(0x7d858e, { roughness: 0.55 });
 // Floodlit at night: warm uplight on the landmark stone, glowing arcade arches, lit statues.
 const ARCH_LIT = floodMat(0x3d332b, 0xff9340, 1.0);
-const STONE_LIT = floodMat(0xdccfb4, 0xffc888, 0.3);
+const STONE_LIT = floodMat(0xdccfb4, 0xffc888, 0.3, { tex: 'stone' });
 const DOME_LIT = floodMat(0xc9ccd0, 0xffcf94, 0.4, { roughness: 0.55 });
-const ARM_LIT = floodMat(0xd3c09c, 0xffb870, 0.3);
-const TREVI_LIT = floodMat(0xe3d6bb, 0xffd9a0, 0.45);
-const TREVI_ROCK_LIT = floodMat(0xa8957a, 0xffb070, 0.4);
+const ARM_LIT = floodMat(0xd3c09c, 0xffb870, 0.3, { tex: 'stone' });
+const TREVI_LIT = floodMat(0xe3d6bb, 0xffd9a0, 0.45, { tex: 'stone' });
+const TREVI_ROCK_LIT = floodMat(0xa8957a, 0xe6c49c, 0.14);
 const STATUE_LIT = floodMat(0xf1ede4, 0xffe2b0, 0.6);
-const OVAL = mat(0xb3ad9e);
+const TREVI_STATUE_LIT = floodMat(0xf1ede4, 0xf0d8b4, 0.2);
+// Pantheon: same warm uplight as St Peter's and the Colosseum.
+const PANT_WALL_LIT = floodMat(0xcbb08a, 0xffb870, 0.3, { tex: 'stone' });
+const PANT_HI_LIT = floodMat(0xd4ba94, 0xffb870, 0.3, { tex: 'stone' });
+const PANT_RING_LIT = floodMat(0xd6d2c8, 0xffcf94, 0.4, { roughness: 0.7 });
+const PANT_RING_DARK_LIT = floodMat(0x8a8f96, 0xffcf94, 0.4, { roughness: 0.6 });
+const PANT_DOME_LIT = floodMat(0xa5a8aa, 0xffcf94, 0.4, { roughness: 0.6 });
+const PANT_TRIM_LIT = floodMat(0xe3d6bb, 0xffc888, 0.3, { tex: 'stone' });
+const PANT_COLUMN_LIT = floodMat(0xe8dfcc, 0xffc888, 0.3);
+const PANT_LEAD_LIT = floodMat(0x7d858e, 0xffcf94, 0.3, { roughness: 0.55 });
+const OVAL = mat(0xb3ad9e, { tex: 'cobble' });
+const COLO_ALT = mat(0xd8c5a2, { tex: 'stone' });
 const AWNINGS = [0xc8433a, 0x2f6b4a, 0xf0e6d2, 0x3d6fb6, 0xe0b43a];
-const WALLS = [mat(0xd9885a), mat(0xe2a06a), mat(0xe0b074), mat(0xd1784f), mat(0xe8bd8a), mat(0xcf8f64)];
+const WALLS = [0xd9885a, 0xe2a06a, 0xe0b074, 0xd1784f, 0xe8bd8a, 0xcf8f64].map((c) => mat(c, { tex: 'plaster' }));
 const UMBRELLAS = [0xc8433a, 0x2f343b, 0x3d6fb6, 0xe0b43a, 0xf4f4f0];
 
 const TAU = Math.PI * 2;
@@ -98,7 +108,7 @@ function colosseum(p: Place): THREE.Group {
     const holes: [number, number][][] = [];
     for (let t = 0; t < tiers; t++) holes.push(archAt(0, 0.1 + t * tierH, c * 0.52, 0.58, 7));
     const slab = group({ x: (x1 + x2) / 2, z: (z1 + z2) / 2, ry: Math.atan2(-tz, tx) });
-    slab.add(profile([[-w / 2, 0], [w / 2, 0], [w / 2, topH], [-w / 2, topH]], T, i % 2 ? TRAV : mat(0xd8c5a2), { holes }));
+    slab.add(profile([[-w / 2, 0], [w / 2, 0], [w / 2, topH], [-w / 2, topH]], T, i % 2 ? TRAV : COLO_ALT, { holes }));
     slab.add(box(w - 0.04, tiers * tierH, 0.07, ARCH_LIT, { z: 0.12 }));
     for (let t = 0; t < Math.min(tiers, 3); t++) {
       if (t === tiers - 1 && tiers < 3) continue;
@@ -140,16 +150,16 @@ function colosseum(p: Place): THREE.Group {
 
 function pantheon(p: Place): THREE.Group {
   const g = group(p);
-  const wall = mat(0xcbb08a);
-  const wallHi = mat(0xd4ba94);
+  const wall = PANT_WALL_LIT;
+  const wallHi = PANT_HI_LIT;
   const R = 1.7;
   // Rotunda: plinth, drum, two cornices, lighter attic.
   g.add(cylinder(R + 0.08, R + 0.1, 0.12, TRAV_D, { segments: 40 }));
   g.add(cylinder(R, R + 0.02, 1.5, wall, { y: 0.12, segments: 40 }));
-  g.add(cylinder(R + 0.05, R + 0.05, 0.07, TRAV_L, { y: 0.95, segments: 40 }));
-  g.add(cylinder(R + 0.08, R + 0.08, 0.09, TRAV_L, { y: 1.62, segments: 40 }));
+  g.add(cylinder(R + 0.05, R + 0.05, 0.07, PANT_TRIM_LIT, { y: 0.95, segments: 40 }));
+  g.add(cylinder(R + 0.08, R + 0.08, 0.09, PANT_TRIM_LIT, { y: 1.62, segments: 40 }));
   g.add(cylinder(R - 0.04, R - 0.04, 0.4, wallHi, { y: 1.71, segments: 40 }));
-  g.add(cylinder(R + 0.03, R + 0.03, 0.07, TRAV_L, { y: 2.11, segments: 40 }));
+  g.add(cylinder(R + 0.03, R + 0.03, 0.07, PANT_TRIM_LIT, { y: 2.11, segments: 40 }));
   // Blind arches around the drum, skipping the portico side.
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU + 0.26;
@@ -159,38 +169,38 @@ function pantheon(p: Place): THREE.Group {
   }
   // Stepped rings stacked at the dome base, then the shallow dome.
   const steps = [1.62, 1.5, 1.38, 1.26, 1.14, 1.04];
-  const ringLight = mat(0xd6d2c8, { roughness: 0.7 });
-  const ringDark = mat(0x8a8f96, { roughness: 0.6 });
+  const ringLight = PANT_RING_LIT;
+  const ringDark = PANT_RING_DARK_LIT;
   steps.forEach((r, i) => g.add(cylinder(r, r + 0.05, 0.12, i % 2 ? ringDark : ringLight, { y: 2.18 + i * 0.12, segments: 40 })));
   const top = 2.18 + steps.length * 0.12;
-  g.add(dome(1.05, GREY_DOME, { y: top, squash: 0.42, segments: 32 }));
+  g.add(dome(1.05, PANT_DOME_LIT, { y: top, squash: 0.42, segments: 32 }));
   // Oculus: raised rim with a dark opening.
-  g.add(cylinder(0.3, 0.34, 0.07, TRAV_L, { y: top + 0.38, segments: 18 }));
+  g.add(cylinder(0.3, 0.34, 0.07, PANT_TRIM_LIT, { y: top + 0.38, segments: 18 }));
   g.add(cylinder(0.22, 0.22, 0.09, DARK, { y: top + 0.4, segments: 18 }));
 
   // Portico facing +x: a taller block links rotunda to an 8-column porch.
   const por = group({ ry: Math.PI / 2 });
   por.add(box(2.7, 0.14, 2.6, TRAV_D, { z: 2.45 }));
   por.add(box(2.5, 1.95, 1.3, wall, { y: 0.14, z: 1.95 }));
-  por.add(box(2.58, 0.08, 1.38, TRAV_L, { y: 2.0, z: 1.95 }));
-  por.add(profile([[-1.3, 0], [1.3, 0], [0, 0.58]], 1.4, LEAD, { y: 2.08, z: 1.95 }));
+  por.add(box(2.58, 0.08, 1.38, PANT_TRIM_LIT, { y: 2.0, z: 1.95 }));
+  por.add(profile([[-1.3, 0], [1.3, 0], [0, 0.58]], 1.4, PANT_LEAD_LIT, { y: 2.08, z: 1.95 }));
   // Entablature carried by the columns, with a pediment gable above.
   const colH = 1.4;
-  por.add(box(2.6, 0.2, 1.25, TRAV_L, { y: 0.14 + colH, z: 3.05 }));
+  por.add(box(2.6, 0.2, 1.25, PANT_TRIM_LIT, { y: 0.14 + colH, z: 3.05 }));
   por.add(box(2.6, 0.1, 1.28, TRAV_D, { y: 0.14 + colH + 0.2, z: 3.05 }));
   const py = 0.14 + colH + 0.3;
-  por.add(profile([[-1.32, 0], [1.32, 0], [0, 0.5]], 0.2, TRAV_L, { y: py, z: 3.63 }));
+  por.add(profile([[-1.32, 0], [1.32, 0], [0, 0.5]], 0.2, PANT_TRIM_LIT, { y: py, z: 3.63 }));
   por.add(profile([[-1.0, 0.07], [1.0, 0.07], [0, 0.39]], 0.06, mat(0xa8977a), { y: py, z: 3.55 }));
-  por.add(profile([[-1.25, 0], [1.25, 0], [0, 0.46]], 1.2, LEAD, { y: py, z: 3.0 }));
+  por.add(profile([[-1.25, 0], [1.25, 0], [0, 0.46]], 1.2, PANT_LEAD_LIT, { y: py, z: 3.0 }));
   // Eight columns across the front, two groups of four behind them.
   for (let i = 0; i < 8; i++) {
     const x = -1.1 + i * (2.2 / 7);
-    por.add(cylinder(0.07, 0.08, colH, COLUMN, { x, y: 0.14, z: 3.55, segments: 8 }));
-    por.add(box(0.19, 0.05, 0.19, TRAV_L, { x, y: 0.14, z: 3.55 }));
-    por.add(box(0.19, 0.05, 0.19, TRAV_L, { x, y: 0.14 + colH - 0.05, z: 3.55 }));
+    por.add(cylinder(0.07, 0.08, colH, PANT_COLUMN_LIT, { x, y: 0.14, z: 3.55, segments: 8 }));
+    por.add(box(0.19, 0.05, 0.19, PANT_TRIM_LIT, { x, y: 0.14, z: 3.55 }));
+    por.add(box(0.19, 0.05, 0.19, PANT_TRIM_LIT, { x, y: 0.14 + colH - 0.05, z: 3.55 }));
   }
   for (const z of [3.05, 2.55]) {
-    for (const x of [-1.1, -0.79, 0.79, 1.1]) por.add(cylinder(0.065, 0.075, colH, COLUMN, { x, y: 0.14, z, segments: 8 }));
+    for (const x of [-1.1, -0.79, 0.79, 1.1]) por.add(cylinder(0.065, 0.075, colH, PANT_COLUMN_LIT, { x, y: 0.14, z, segments: 8 }));
   }
   // Steps and central doorway.
   por.add(box(2.3, 0.06, 0.3, TRAV_D, { y: 0.0, z: 3.95 }));
@@ -324,7 +334,7 @@ function fountain(x: number, z: number): THREE.Group {
 
 function trevi(p: Place): THREE.Group {
   const g = group(p);
-  const wall = mat(0xdbcdb0);
+  const wall = mat(0xdbcdb0, { tex: 'plaster' });
   g.add(building({ w: 3.3, d: 1.1, h: 2.0, wall, roof: 'flat', windows: 'grid', floorH: 0.6 }));
   g.add(box(3.4, 0.1, 1.2, TRAV_L, { y: 2.0 }));
   // Central triumphal arch facade.
@@ -347,9 +357,21 @@ function trevi(p: Place): THREE.Group {
   g.add(box(1.9, 0.06, 0.38, TRAV_L, { y: 3.05, z: 0.7 }));
   for (const ax of [-0.6, 0, 0.6]) g.add(box(ax === 0 ? 0.24 : 0.36, 0.24, 0.02, ax === 0 ? M.gold : DARK, { x: ax, y: 2.72, z: 0.86 }));
   g.add(profile([[-0.85, 0], [0.85, 0], [0, 0.38]], 0.3, TRAV_L, { y: 3.11, z: 0.7 }));
+  // Rear elevation (seen when the city is orbited): tiled roof over the wings, and the attic as a palazzo storey with
+  // pilasters, framed windows with lintels and a round light in the tympanum.
+  g.add(hipRoof(3.3, 1.0, 0.32, ROOF, { y: 2.1, z: -0.05 }));
+  g.add(box(0.1, 0.3, 0.1, TRAV_D, { x: -1.1, y: 2.3, z: -0.25 }));
+  g.add(box(0.1, 0.3, 0.1, TRAV_D, { x: 1.2, y: 2.3, z: -0.1 }));
+  for (const px of [-0.88, -0.4, 0.4, 0.88]) g.add(box(0.08, 0.4, 0.04, TRAV_L, { x: px, y: 2.62, z: 0.53 }));
+  for (const wx of [-0.64, 0, 0.64]) {
+    g.add(box(0.2, 0.26, 0.03, DARK, { x: wx, y: 2.7, z: 0.535 }));
+    g.add(box(0.28, 0.04, 0.05, TRAV_L, { x: wx, y: 2.97, z: 0.53 }));
+    g.add(box(0.26, 0.03, 0.06, TRAV_L, { x: wx, y: 2.66, z: 0.53 }));
+  }
+  g.add(cylinder(0.09, 0.09, 0.03, DARK, { x: 0, y: 3.23, z: 0.695, segments: 10 }).rotateX(Math.PI / 2));
   for (const s of [-1, 1]) g.add(box(0.12, 0.25, 0.12, STATUE_LIT, { x: s * 0.6, y: 3.11, z: 0.7 }));
   // Rocky mass in front of the arch: dark warm rock, white marble statues (Oceanus facing the basin, +z).
-  g.add(shape(treviSculptures, [TREVI_ROCK_LIT, STATUE_LIT], { z: 1.6, y: 0.1, height: 1.4 }));
+  g.add(shape(treviSculptures, [TREVI_ROCK_LIT, TREVI_STATUE_LIT], { z: 1.6, y: 0.1, height: 1.4 }));
   // Basin.
   g.add(patch(3.4, 2.3, TURQ, { z: 2.0, h: 0.1 }));
   g.add(box(3.6, 0.2, 0.12, TRAV_L, { z: 3.2 }));
@@ -405,7 +427,7 @@ function forum(rand: () => number): THREE.Group {
   g.add(arch);
 
   // Curia and basilica ruins in brick.
-  const brick = mat(0xb7714b);
+  const brick = mat(0xb7714b, { tex: 'brick' });
   g.add(box(1.1, 1.0, 1.0, brick, { x: -5.9, z: 6.7 }));
   g.add(box(1.14, 0.1, 1.04, TRAV_D, { x: -5.9, z: 6.7, y: 1.0 }));
   g.add(box(0.3, 0.2, 0.05, DARK, { x: -5.9, z: 7.22, y: 0.1 }));

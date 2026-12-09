@@ -4,6 +4,7 @@ Source: `src/cities/list/rio-de-janeiro.ts`. Part of the [city improvements](REA
 
 ## Status
 
+- 2026-12-09: surface detail added (subtle, world-space). Plaster on favela houses and apartment walls (concrete on the grey and taupe blocks), concrete on the Maracanã and Maracanãzinho walls and on favela roof slabs, tile on the clay favela roofs, sand on the beach and bay shore, grass on favela terraces, pavers on the plinth top. Left plain on purpose: the wave promenade (own texture), Corcovado, Sugarloaf and Christ bakes, cable-car cabins and rope, stadium roof ring and ribs, bowl seating, domes.
 - **Budget now:** 136,144 tris, 181 draws (limits 200,000 / 300), measured 2026-10-26 after the second poster pass. The canopy trees on the two massifs take about 70k.
 - **Fixed 2026-10-21:** Visible bay with boats; cable car clears the rock; pitch lines. Night lighting: Christ floodlit (`floodMat`), lit favela windows, Maracanã floodlights and lit pitch, lit cable-car cabins and stations, floodlight masts on the beach.
 - **Left open by the fix:** the Sugarloaf is smaller (height 4.4) and sits in the back-right corner. The boat at (3.8, -5.8) is close to the rock.

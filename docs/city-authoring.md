@@ -43,9 +43,10 @@ object stands; `Place = { x, y, z, ry }`.
 | `building({ w, d, h, wall, trim, roof, roofMat, windows, plain, shop })` | Block with windows (glow at night), base course, sill courses, cornice, a door on the +z face, and a parapet with rooftop plant (flat roof) or chimneys (pitched). `trim` colours the cornice/sills; `plain: true` drops the clutter for glass towers, stacked sections and podiums; `shop: <awning colour>` turns the +z ground floor into a lit shopfront with fascia and awning. |
 | `tower({ w, d, sections, step, spire, round })` | Skyscraper: glazed lobby, sections narrowing by `step`, a ledge at each setback, a crown, optional spire. |
 | `patch`, `area(outline)`, `road(x1, z1, x2, z2, w)`, `crosswalk(x, z, roadW, { ry })` | Flat ground: plazas, lawns, water, streets, zebra crossings (`ry` 0 for a road along Z, π/2 along X). |
-| `tree({ kind: 'round' \| 'cone' \| 'palm' \| 'blossom' \| 'umbrella' })`, `lamp`, `bench`, `person({ color, umbrella })`, `car({ taxi })`, `bus`, `boat`, `screen` | Props. Trees (`src/kit/trees.ts`) vary size, tone, lean and crown layout by position. They use three shared textured materials (canopy, frond, bark) with the colour in vertex colours, so all trees in a city, of every kind, cost three draw calls. Build tree-like props through `tree()` rather than flat `M.leaf` primitives, or they lose the leaf texture. A palm is ~830 tris and its fronds reach ~0.53·`s` from the trunk; a round or blossom tree is ~620 tris, an umbrella (Italian stone pine: tall bare trunk, flat lobed crown reaching ~0.5·`s`) ~580, a cone tree ~80. Budget dense groves accordingly. Vehicles and people are pre-merged per material, so they can be animated as is. `person` is ~0.235 tall (umbrella canopy to ~0.33): set `y` to the top of the surface under it (0.04 on a default `patch`, 0.05 on a `road`), give it a city clothing palette via `color`, and it faces a position-hashed direction unless `ry` is set. |
+| `tree({ kind: 'round' \| 'cone' \| 'palm' \| 'blossom' \| 'umbrella' })`, `lamp`, `bench`, `person({ color, umbrella, parasol })`, `car({ taxi })`, `bus`, `boat`, `screen` | Props. Trees (`src/kit/trees.ts`) vary size, tone, lean and crown layout by position. They use three shared textured materials (canopy, frond, bark) with the colour in vertex colours, so all trees in a city, of every kind, cost three draw calls. Build tree-like props through `tree()` rather than flat `M.leaf` primitives, or they lose the leaf texture. A palm is ~830 tris and its fronds reach ~0.53·`s` from the trunk; a round or blossom tree is ~620 tris, an umbrella (Italian stone pine: tall bare trunk, flat lobed crown reaching ~0.5·`s`) ~580, a cone tree ~80. Budget dense groves accordingly. Vehicles and people are pre-merged per material, so they can be animated as is. `person` is ~0.235 tall (umbrella canopy to ~0.33): set `y` to the top of the surface under it (0.04 on a default `patch`, 0.05 on a `road`), give it a city clothing palette via `color`, and it faces a position-hashed direction unless `ry` is set. |
 | `rng(seed)`, `scatter(rect, n, rand, make, avoid?)`, `row(x1, z1, x2, z2, n, make)` | Deterministic placement. `avoid(x, z)` redraws points that fall on footprints (tower legs, pools, monuments) inside the rect. |
 | `Animator.follow / spin / bob` | Traffic on paths, rotating things, bobbing boats. Return `anim.update` as `update`. |
+| `mat(color, { tex })`, `floodMat(color, glow, peak, { tex })` | Procedural surface detail painted by the shader from world position (see [Surface detail](#surface-detail)): no image, no UVs, no extra draw call. |
 | `M.*`, `mat(color, opts)` | Shared palette and cached materials. Reuse materials: identical `mat()` calls batch into one draw call. `opts.surface` says how weather lies on it (see [Weather on surfaces](#weather-on-surfaces)). |
 | `M.water`, `waterMat(color)` | Water with animated ripples, wind patches, glitter and a Fresnel sky reflection that follows the weather and time of day (no UVs needed, still merges). The shader deepens and slightly desaturates `color` as the body colour and darkens it at night, so pick the water's daylight hue. When a city mounts, the stage bakes top-view shore maps from the scene's geometry (`src/kit/shore.ts`, ~10–40 ms): every shore gets a thin lapping foam line, and a beach or low bank (the dry cells touching the water lie no more than 0.03 above it, with no wall beside them) also gets a lighter, greener shallow margin about 0.4 wide and a surf zone, where small waves roll in toward the beach with broken, foaming crests. Surf needs open water: where another shore lies within ~0.9 offshore (a lagoon, the gaps between the Palm's fronds, a narrow river) it drops to a faint lap. Do not paint a static white surf strip along a beach: the shader draws the surf, and a strip standing in the water would itself become shore. Seawalls, quays and kerbs keep deep water right up to them, so model a wall as a solid that stands above the water and a beach as ground at or below water level. Ground standing in the water (islands, piers, bridge piers) counts as shore. A bridge deck or arch does not when its underside sits more than 0.01 above the water, so give a low bridge a real soffit rather than running the road through the river; decks 0.6 or more above the water never count. Static props smaller than 0.35 units² out on open water (moored boats) leave the water open around them. Dry ground within 0.4 of the tile rim counts as plinth curb, not shore. Use for every water surface, in the city's own colour if needed. |
 | `mergeStatic(group)` | Pre-merge an animated assembly per material before animating it. |
@@ -102,10 +103,39 @@ uniforms, so weather changes never add draw calls or recompile shaders.
   cache key, so `mat(c)` and `mat(c, { surface: 'none' })` are two materials
   (and two draw calls if both are used).
 
+A `person` umbrella is drawn with `rainMat`, which shows only while it rains
+(wet at 0.5 or more) and casts no shadow; `parasol: true` makes it a sunshade
+kept in every weather (Sydney, Kuala Lumpur).
+
 `floodMat` and the tree canopies/fronds are patched as `ground`;
 `windowMaterial`, `lampMaterial` and `floorLinesGlass` stay unpatched. A
 hand-made `MeshStandardMaterial` (a texture, a custom shader) gets the layer
 with `patchSurface(m, role)`, which chains any existing `onBeforeCompile`.
+
+## Surface detail
+
+`mat(color, { tex })` and `floodMat(..., { tex })` paint a light pattern over
+the base colour (`src/kit/surface.ts`, under the weather layer, so rain, snow
+and night lighting still apply). It is deliberately faint: visible when zoomed
+in, fading to flat colour where a cell shrinks to a couple of pixels, so it
+never shimmers at a distance. `tex` is part of the cache key.
+
+| `tex` | Use |
+|---|---|
+| `brick`, `stone` (ashlar blocks), `plaster`, `concrete` (panels) | Walls and landmark masonry. |
+| `glass` | Curtain-wall mullions and panes on glass towers (vertical faces only). Skip it where a tower already has window bands as geometry or `floorLinesGlass`. |
+| `tile`, `slate`, `seam` (standing-seam metal) | Roofs. Courses run across each face's own slope. |
+| `pavers`, `cobble`, `plank`, `asphalt`, `grass`, `sand` | Ground. |
+
+The palette already carries it: `M.asphalt`, `M.pavement`, `M.cobble`,
+`M.stone`, `M.limestone`, `M.sandstone`, `M.brick`, `M.terracotta` (tile),
+`M.slate`, `M.concrete`, `M.grass`, `M.grassDark`, `M.sand`.
+
+Patterns are fixed in world space. Keep them off anything that moves (boats,
+trains, wheels, anything under `Animator`): the pattern would slide across it.
+Use a plain `mat(color)` there. Also leave people, vehicles, lit glass, water
+and thin props (rails, cables, lamp posts) plain. `surface: 'none'` materials
+ignore `tex`.
 
 ## Inspecting a city
 

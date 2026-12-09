@@ -5,7 +5,9 @@ Source: `src/cities/list/kuala-lumpur.ts`. Part of the [city improvements](READM
 ## Status
 
 - **Budget now:** 111,360 tris, 172 draws (limits 200,000 / 300), measured 2026-10-23 after the asset-quality pass below.
+- **2026-12-09:** the monorail no longer passes in front of Masjid Jamek. It runs along x = -1.4, crosses the main river at z 0.3 and turns north to z -0.8 only east of the river (x 2.4 to 3.4); the riverside park trees keep 0.4 clear of the new line. People with umbrellas now carry sunshades (`parasol`) in clear weather. Still open: the monorail has no station.
 - **Asset-quality pass 2026-10-23** (`plans/261022-0945-kuala-lumpur-asset-quality`). The 2026-10-22 critique against `assets/kuala-lumpur.jpeg` listed 20 assets. All of them except Batu and Murugan were rebuilt procedurally, with each pass checked against a capture and a pair sheet:
+- **Surface detail 2026-12-09:** static walls, roofs and ground carry faint procedural patterns from `mat(color, { tex })` (`brick`, `concrete`, `grass`, `plaster`, `stone`, `tile`); moving objects, people, lit glass, water and thin props stay plain.
   - **Petronas:** a 16-point star-and-lobe plan, straight to 55% of its height, five sloped setbacks, a pinnacle with a ring ball, fine pewter ribbons instead of zebra bands, and the round 44-storey annexes. It now costs 6.7k tris per tower, down from 12.6k.
   - **Skybridge and Suria:** the skybridge sits at 37.6% on V legs from 26%. The blue Suria dome became a curved glazed front.
   - **Merdeka 118:** a near-straight lofted shaft of large triangles in steel blue-grey, lit floor lines, a flat crown and an off-centre spire.

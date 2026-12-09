@@ -5,6 +5,7 @@ Source: `src/cities/list/paris.ts`. Part of the [city improvements](README.md) a
 ## Status
 
 - **Budget now:** 64,890 tris, 159 draws (limits 200,000 / 300), measured 2026-10-23 after the kit tree rework. Before the people pass: 52,242 / 109.
+- **Surface detail 2026-12-09:** static walls, roofs and ground carry faint procedural patterns from `mat(color, { tex })` (`asphalt`, `brick`, `cobble`, `pavers`, `seam`, `stone`); moving objects, people, lit glass, water and thin props stay plain.
 
 Reference: assets/paris.jpeg.
 

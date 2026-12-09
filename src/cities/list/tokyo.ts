@@ -9,7 +9,9 @@ import type { CityScene } from '../types';
 const VERMILION = mat(0xd9442b, { roughness: 0.6 });
 /** Senso-ji timber (gate, hall, pagoda, shrine): plain vermilion by day, floodlit at night like the real temple. */
 const TEMPLE_RED = floodMat(0xd9442b, 0xff6a3a, 0.9, { roughness: 0.6 });
-const TEMPLE_ROOF = mat(0x4b5057, { roughness: 0.7 });
+const TEMPLE_ROOF = mat(0x4b5057, { roughness: 0.7, tex: 'tile' });
+/** Senso-ji podium, pagoda base and the precinct paving. */
+const TEMPLE_STONE = mat(0xd8cdb5, { tex: 'stone' });
 // Towers are floodlit at night: Tokyo Tower in orange/warm white, Skytree in blue-white.
 const TOWER_ORANGE = floodMat(0xea5a2c, 0xff7a2a, 1.1, { roughness: 0.5 });
 const TOWER_WHITE = floodMat(0xf7f4ee, 0xffc890, 0.7, { roughness: 0.5 });
@@ -34,7 +36,9 @@ function tokyoite(x: number, z: number, i: number, ry?: number, wet = false) {
   return person({ x, y: 0.04, z, ry, color: col, umbrella: wet ? BROLLIES[i % BROLLIES.length] : undefined });
 }
 const WALLS = [0xe8e2dc, 0xcfd6dd, 0xd9c9c0, 0xb8c4cf, 0xe6d9d0, 0xdcdad2, 0xc3ccd6];
-const ROAD = mat(0x464b53, { roughness: 0.95, surface: 'road' });
+const ROAD = mat(0x464b53, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
+/** Midrise walls: kinds 0 and 2 share one plastered palette (and trim) so the pattern costs no extra materials. */
+const plasterWall = (i: number) => mat(WALLS[i % WALLS.length], { tex: 'plaster' });
 
 type Mat = THREE.Material;
 
@@ -294,9 +298,8 @@ function fuji(p: Place): THREE.Group {
 /** Five-tier pagoda: shrinking vermilion storeys, each with a flared upturned eave, sorin spire. */
 function pagoda(p: Place): THREE.Group {
   const g = group(p);
-  const stone = mat(0xd8cdb5);
-  g.add(box(2.0, 0.1, 2.0, stone));
-  g.add(box(1.5, 0.12, 1.5, stone, { y: 0.1 }));
+  g.add(box(2.0, 0.1, 2.0, TEMPLE_STONE));
+  g.add(box(1.5, 0.12, 1.5, TEMPLE_STONE, { y: 0.1 }));
   let y = 0.22;
   for (let i = 0; i < 5; i++) {
     const w = 0.95 - i * 0.1;
@@ -323,9 +326,8 @@ function pagoda(p: Place): THREE.Group {
  */
 function mainHall(p: Place): THREE.Group {
   const g = group(p);
-  const stone = mat(0xd8cdb5);
-  g.add(box(3.6, 0.18, 2.1, stone));
-  g.add(box(1.2, 0.09, 0.3, stone, { z: 1.2 }));
+  g.add(box(3.6, 0.18, 2.1, TEMPLE_STONE));
+  g.add(box(1.2, 0.09, 0.3, TEMPLE_STONE, { z: 1.2 }));
   g.add(box(2.6, 0.92, 1.3, TEMPLE_RED, { y: 0.18 }));
   // Veranda posts on all four sides under a dark tie beam.
   for (let i = 0; i < 9; i++) for (const sz of [-1, 1]) g.add(cylinder(0.045, 0.05, 0.92, TEMPLE_RED, { x: -1.6 + i * 0.4, y: 0.18, z: sz * 0.9, segments: 6 }));
@@ -440,6 +442,8 @@ function guardian(p: Place, kind: 'wind' | 'thunder'): THREE.Group {
 }
 
 const SILVER = mat(0xdde1e6, { roughness: 0.45, metalness: 0.25 });
+/** Station canopy vault: standing-seam metal. The water bus keeps plain SILVER because it moves. */
+const CANOPY = mat(0xdde1e6, { roughness: 0.45, metalness: 0.25, tex: 'seam' });
 /** Seven-segment-style digits for the 109 crown, `[x, y, w, h]` strokes in a 0.22 x 0.4 cell. */
 const DIGITS: Record<string, [number, number, number, number][]> = {
   '1': [[0.03, 0, 0.06, 0.4], [-0.03, 0.32, 0.06, 0.06]],
@@ -605,8 +609,8 @@ function shuttle(anim: Animator, train: THREE.Object3D, z: number, xa: number, x
 function midrise(x: number, z: number, w: number, d: number, h: number, i: number, rand: () => number): THREE.Group {
   const g = group({ x, z });
   const kind = i % 4;
-  const wall = kind === 1 ? mat(0x9a5a48) : kind === 3 ? M.glassDark : mat(WALLS[i % WALLS.length]);
-  const trim = kind === 1 ? M.white : kind === 3 ? M.steel : mat(WALLS[(i + 3) % WALLS.length]);
+  const wall = kind === 1 ? mat(0x9a5a48, { tex: 'brick' }) : kind === 3 ? M.glassDark : plasterWall(i);
+  const trim = kind === 1 ? M.white : kind === 3 ? M.steel : plasterWall(i + 3);
   g.add(building({ w, d, h, wall, trim, roof: 'flat', windows: kind === 3 ? 'bands' : 'grid', floorH: 0.5, shop: AWNINGS[i % AWNINGS.length] }));
   if (kind === 2) {
     // A slab and a white rail per upper floor, clear of the blade sign at the corner.
@@ -828,8 +832,8 @@ export default function build(): CityScene {
   root.add(patch(11.6, 3.1, pav, { x: -3.9, z: 8.15 }));
   root.add(patch(5.6, 3.1, M.grass, { x: 6.9, z: 8.15 }));
   root.add(patch(11.6, 4.45, pav, { x: -3.9, z: -7.2 }));
-  root.add(patch(5.6, 4.45, mat(0xd8cdb5), { x: 6.9, z: -7.2 }));
-  root.add(patch(3.3, 1.3, mat(0xc9a98a), { x: 8.05, z: -6.9, h: 0.05 }));
+  root.add(patch(5.6, 4.45, TEMPLE_STONE, { x: 6.9, z: -7.2 }));
+  root.add(patch(3.3, 1.3, mat(0xc9a98a, { tex: 'sand' }), { x: 8.05, z: -6.9, h: 0.05 }));
   root.add(patch(5.0, 0.9, M.grass, { x: -6.5, z: -2.75, h: 0.05 }));
   root.add(patch(5.0, 0.9, M.grass, { x: 6.9, z: -2.75, h: 0.05 }));
   // Kerb strips close the 0.2 gap between the corner pavements and the cross street, so people waiting there stand on paving.
@@ -1015,8 +1019,8 @@ export default function build(): CityScene {
       for (let k = 0; k < 5; k++) root.add(cylinder(0.018, 0.018, 0.47, M.steel, { x: cx - STATION_L / 2 + 0.2 + (k * (STATION_L - 0.4)) / 4, y: 1.32, z: deckZ + s * 0.6, segments: 5 }));
       root.add(box(STATION_L - 0.2, 0.015, 0.05, lampMaterial, { x: cx, y: 1.76, z: deckZ + s * 0.3 }));
     }
-    root.add(profile([...vault, ...vault.map(([u, y]): [number, number] => [u, y - 0.04]).reverse()], STATION_L, SILVER, { x: cx, z: deckZ, ry: Math.PI / 2 }));
-    root.add(building({ x: cx, z: deckZ, w: STATION_L - 0.3, d: 1.1, h: 0.95, wall: mat(0xb9bcbf), windows: 'bands', floorH: 0.45, roof: 'flat', plain: true }));
+    root.add(profile([...vault, ...vault.map(([u, y]): [number, number] => [u, y - 0.04]).reverse()], STATION_L, CANOPY, { x: cx, z: deckZ, ry: Math.PI / 2 }));
+    root.add(building({ x: cx, z: deckZ, w: STATION_L - 0.3, d: 1.1, h: 0.95, wall: mat(0xb9bcbf, { tex: 'concrete' }), windows: 'bands', floorH: 0.45, roof: 'flat', plain: true }));
     root.add(box(0.5, 0.42, 0.03, M.dark, { x: cx, z: deckZ + 0.56 }));
     root.add(box(1.1, 0.16, 0.02, M.white, { x: cx, y: 0.55, z: deckZ + 0.57 }));
     root.add(box(0.14, 0.12, 0.01, M.grassDark, { x: cx - 0.4, y: 0.57, z: deckZ + 0.585 }));

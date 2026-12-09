@@ -1,29 +1,32 @@
 import * as THREE from 'three';
 import {
   Animator, M, area, beam, box, building, car, cone, createBase, crosswalk, cylinder, dome, group, lamp, mat, mergeStatic,
-  floodMat, lampMaterial, patch, person, profile, rng, road, row, scatter, screen, shape, sphere, tree, waterMat, windowMaterial, type Place,
+  floodMat, lampMaterial, patch, person, prism, profile, rng, road, row, scatter, screen, shape, sphere, tree, waterMat, windowMaterial, type Place,
 } from '../../kit';
 import type { CityScene } from '../types';
 import LIBERTY from '../shapes/statue-of-liberty.shape';
 
-const STREET = mat(0x5d636b, { roughness: 0.95, surface: 'road' });
-const LIMESTONE = mat(0xd9d2c3);
+const STREET = mat(0x5d636b, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
+const LIMESTONE = mat(0xd9d2c3, { tex: 'stone' });
+// Plain twins for the baked statue, whose organic mesh would smear the block pattern.
+const LIMESTONE_PLAIN = mat(0xd9d2c3);
 const GLASS_TALL = mat(0x86a9c9, { roughness: 0.15, metalness: 0.6 });
 // Flat: One WTC's crown is a 4-segment cylinder, whose smooth normals streak the glass.
 const GLASS_DARK = mat(0x5f82a6, { roughness: 0.15, metalness: 0.6, flat: true });
-const GRANITE = mat(0xb8a68c);
+const GRANITE = mat(0xb8a68c, { tex: 'stone' });
+const GRANITE_PLAIN = mat(0xb8a68c);
 const CABLE = mat(0x6e5f50, { roughness: 0.6, metalness: 0.3 });
 // Statue copper is floodlit at night, like the real one.
 const COPPER = floodMat(0x72b9a0, 0x9fe8c8, 0.35, { roughness: 0.6 });
 // Bridge tower stone, floodlit warm at night.
-const BRIDGE_STONE = floodMat(0xb8a68c, 0xffc47a, 0.4);
+const BRIDGE_STONE = floodMat(0xb8a68c, 0xffc47a, 0.4, { tex: 'stone' });
 // One WTC glass: cool blue glow at night under warm lit window bands; the crown glows brighter.
 const WTC_GLASS = floodMat(0x86a9c9, 0x4a78b8, 0.45, { roughness: 0.15 });
 const WTC_CROWN = floodMat(0x5f82a6, 0xbfe0ff, 1.1, { roughness: 0.15, flat: true });
 // Empire State upper stonework and lantern are floodlit.
-const ESB_LIT = floodMat(0xd9d2c3, 0xffcf8a, 0.3);
+const ESB_LIT = floodMat(0xd9d2c3, 0xffcf8a, 0.3, { tex: 'stone' });
 const ESB_LANTERN = floodMat(0xe8e0d0, 0xffd890, 0.9);
-const BRICKS = [0xb5583f, 0xa44c38, 0xc26a4a, 0x9b5a45, 0xb8795a].map((c) => mat(c));
+const BRICKS = [0xb5583f, 0xa44c38, 0xc26a4a, 0x9b5a45, 0xb8795a].map((c) => mat(c, { tex: 'brick' }));
 const SCREEN_COLORS = [0xff4fa0, 0x2fb6ff, 0xffb02e, 0x7a5cff, 0x34d399, 0xff5a3c];
 
 // ---------------------------------------------------------------------------
@@ -103,7 +106,7 @@ function oneWTC(p: Place): THREE.Group {
       if (Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.12) g.add(beam(a, b, 0.07, windowMaterial));
     }
   }
-  g.add(box(2.7, 0.5, 2.7, mat(0x9aa3ab)));
+  g.add(box(2.7, 0.5, 2.7, mat(0x9aa3ab, { tex: 'concrete' })));
   // Lit glass crown, a beacon at the spire's foot, then the spire with rings.
   const topY = y0 + H;
   g.add(cylinder(0.6, 0.8, 0.35, WTC_CROWN, { y: topY, segments: 4 }));
@@ -117,7 +120,7 @@ function oneWTC(p: Place): THREE.Group {
 // Parts: copper statue, granite pedestal, fort walls. ~4.9 high, fort ~3.9 across.
 function statueOfLiberty(p: Place): THREE.Group {
   const g = group(p);
-  g.add(shape(LIBERTY, [COPPER, GRANITE, LIMESTONE], { height: 4.9, smooth: true }));
+  g.add(shape(LIBERTY, [COPPER, GRANITE_PLAIN, LIMESTONE_PLAIN], { height: 4.9, smooth: true }));
   // Torch flame at the raised hand: topmost copper vertex of the baked mesh (-0.07, 1.0, 0.01 of the normalised frame).
   g.add(sphere(0.1, lampMaterial, { x: -0.337, y: 4.9, z: 0.053, segments: 8 }));
   return g;
@@ -162,8 +165,8 @@ function brooklynBridge(x: number): THREE.Group {
       { z, holes: openings },
     ));
     for (const lx of [-0.85, 0.85]) g.add(sphere(0.06, lampMaterial, { x: lx, y: 3.3, z, segments: 6 }));
-    g.add(box(1.9, 0.1, 0.8, mat(0xa39076), { y: 3.2, z }));
-    g.add(box(2.3, 0.14, 0.8, mat(0xa39076), { y: 1.9, z: z }));
+    g.add(box(1.9, 0.1, 0.8, mat(0xa39076, { tex: 'stone' }), { y: 3.2, z }));
+    g.add(box(2.3, 0.14, 0.8, mat(0xa39076, { tex: 'stone' }), { y: 1.9, z: z }));
   }
   // Cables, suspenders and diagonal stays on both sides.
   const cableY = (z: number) => 1.15 + (topY - 1.15) * Math.pow((z - 3.05) / 3.55, 2);
@@ -263,7 +266,7 @@ function artDeco(
 function chrysler(x: number, z: number): THREE.Group {
   const g = group({ x, z });
   const H = 5.4;
-  g.add(artDeco(0, 0, 1.8, 1.8, H, mat(0xd6d1c6), mat(0xeee9dc), [[1, 0.52], [0.8, 0.26], [0.6, 0.22]], false));
+  g.add(artDeco(0, 0, 1.8, 1.8, H, mat(0xd6d1c6, { tex: 'stone' }), mat(0xeee9dc, { tex: 'stone' }), [[1, 0.52], [0.8, 0.26], [0.6, 0.22]], false));
   for (let t = 0; t < 6; t++) {
     const r = 0.56 * Math.pow(0.8, t);
     const y = H + t * 0.34;
@@ -300,6 +303,37 @@ function steamVent(x: number, z: number, anim: Animator): THREE.Group {
   return g;
 }
 
+/** Flatiron Building: limestone wedge with a rounded prow, lit window grid on all three faces and a heavy cornice. Prow points +z. */
+function flatiron(p: Place): THREE.Group {
+  const g = group(p);
+  const H = 4.4;
+  const outline: [number, number][] = [[-0.8, -2.1], [0.8, -2.1], [-0.55, 1.95], [-0.8, 1.95]];
+  const cornice = mat(0xcfc3a8, { tex: 'stone' });
+  const prowX = -0.675;
+  g.add(prism(outline, H, LIMESTONE));
+  g.add(cylinder(0.13, 0.13, H, LIMESTONE, { x: prowX, z: 1.9, segments: 12 }));
+  // Rusticated two-storey base, darker band.
+  g.add(prism([[-0.83, -2.13], [0.84, -2.13], [-0.56, 2.0], [-0.83, 2.0]], 0.5, cornice));
+  // Cornice and roof cap.
+  g.add(prism([[-0.9, -2.2], [0.9, -2.2], [-0.47, 2.04], [-0.9, 2.04]], 0.14, CREAM, { y: H - 0.12 }));
+  g.add(cylinder(0.2, 0.2, 0.14, CREAM, { x: prowX, z: 1.9, y: H - 0.12, segments: 12 }));
+  g.add(prism([[-0.7, -2.0], [0.7, -2.0], [-0.5, 1.8], [-0.7, 1.8]], 0.1, M.slate, { y: H + 0.02 }));
+  // Window grid. East face runs from (0.8, -2.1) to (-0.55, 1.95).
+  const tx = -1.35 / 4.27;
+  const tz = 4.05 / 4.27;
+  const eastRy = Math.atan2(-tz, tx);
+  for (let y = 0.65; y < H - 0.35; y += 0.38) {
+    for (let k = 0; k < 6; k++) {
+      const s = 0.07 + k * 0.17;
+      g.add(box(0.12, 0.22, 0.03, windowMaterial, { x: 0.8 - 1.35 * s + 0.949 * 0.012, y, z: -2.1 + 4.05 * s + 0.316 * 0.012, ry: eastRy }));
+      g.add(box(0.03, 0.22, 0.12, windowMaterial, { x: -0.81, y, z: -1.95 + k * 0.65 }));
+    }
+    for (let k = -2; k <= 2; k++) g.add(box(0.12, 0.22, 0.03, windowMaterial, { x: k * 0.3, y, z: -2.11 }));
+    g.add(box(0.03, 0.22, 0.12, windowMaterial, { x: prowX - 0.005, y, z: 1.96 }));
+  }
+  return g;
+}
+
 // ---------------------------------------------------------------------------
 // Scene
 // ---------------------------------------------------------------------------
@@ -320,7 +354,7 @@ export default function build(): CityScene {
   const rand = rng(1776);
   const anim = new Animator();
   const root = group();
-  root.add(createBase({ top: mat(0xcfd3d8), side: mat(0xf1efe9) }));
+  root.add(createBase({ top: mat(0xcfd3d8, { tex: 'pavers' }), side: mat(0xf1efe9) }));
   const asphalt = { lines: false, material: STREET } as const;
 
   // East River (front-right inlet, open to the +x plinth edge) with kerbs on all four sides.
@@ -329,8 +363,8 @@ export default function build(): CityScene {
   const RZ1 = 6.1;
   const RW = RZ1 - RZ0;
   root.add(patch(9.8 - RX0, RW, waterMat(0x4fa3d1), { x: (RX0 + 9.8) / 2, z: (RZ0 + RZ1) / 2 }));
-  root.add(patch(0.5, RW, mat(0xe9d9b0), { x: RX0 - 0.25, z: (RZ0 + RZ1) / 2, h: 0.03 })); // quay strip
-  const kerb = mat(0xe5e1d6);
+  root.add(patch(0.5, RW, mat(0xe9d9b0, { tex: 'pavers' }), { x: RX0 - 0.25, z: (RZ0 + RZ1) / 2, h: 0.03 })); // quay strip
+  const kerb = mat(0xe5e1d6, { tex: 'concrete' });
   root.add(box(0.12, 0.1, RW, kerb, { x: RX0 - 0.06, z: (RZ0 + RZ1) / 2 }));
   root.add(box(0.12, 0.1, RW, kerb, { x: 9.74, z: (RZ0 + RZ1) / 2 }));
   root.add(box(9.8 - RX0, 0.1, 0.12, kerb, { x: (RX0 + 9.8) / 2, z: RZ0 - 0.06 }));
@@ -359,16 +393,30 @@ export default function build(): CityScene {
   // Empire State Building (back-left) and One WTC (back-right).
   root.add(empireState({ x: -7.3, z: -4.2 }));
   root.add(oneWTC({ x: 6.5, z: -6.9 }));
+  root.add(flatiron({ x: 5.75, z: -2.0 }));
+  // Back-left corner: Deco slab and brownstones in the lot behind the Empire State.
+  root.add(artDeco(-8.5, -8.5, 1.9, 1.8, 4.6, mat(0xd4cdbf, { tex: 'stone' }), LIMESTONE));
+  root.add(skyBlock(-8.4, -6.85, 1.8, 0.9, 2.2, BRICKS[3]));
+  root.add(walkUp(-6.7, -8.6, 1.0, 1.2, 1.6, 4));
+  root.add(walkUp(-6.7, -7.1, 1.0, 0.8, 1.2, 1));
+  // South bank: brownstones between the park avenue and the bridge approach.
+  root.add(walkUp(5.8, 7.0, 1.2, 0.9, 1.4, 3));
+  root.add(walkUp(5.8, 8.05, 1.2, 0.8, 1.7, 6));
+  // North-bank pier with a freight shed, bollards and a ferry alongside.
+  root.add(box(0.8, 0.08, 1.7, mat(0x9c6b43, { tex: 'plank' }), { x: 9.1, y: 0, z: 2.65 }));
+  root.add(box(0.6, 0.5, 1.0, mat(0x8f9aa3), { x: 9.1, y: 0.08, z: 2.35 }));
+  root.add(box(0.66, 0.06, 1.06, M.slate, { x: 9.1, y: 0.58, z: 2.35 }));
+  for (const bz of [1.95, 3.35]) for (const bx of [8.85, 9.35]) root.add(cylinder(0.04, 0.04, 0.12, M.dark, { x: bx, y: 0.08, z: bz, segments: 6 }));
 
   // Midtown cluster with Times Square screens.
-  root.add(artDeco(-3.2, -7.8, 1.6, 1.6, 5.4, mat(0xcfc8bb), LIMESTONE));
+  root.add(artDeco(-3.2, -7.8, 1.6, 1.6, 5.4, mat(0xcfc8bb, { tex: 'stone' }), LIMESTONE));
   root.add(chrysler(-1.0, -8.2));
-  root.add(artDeco(1.6, -6.4, 1.8, 1.8, 6.0, mat(0xdcd4c4), LIMESTONE));
-  root.add(skyBlock(-3.4, -4.6, 1.4, 1.4, 3.2, mat(0xe2d3b4)));
-  root.add(artDeco(3.1, -4.2, 1.3, 1.4, 3.8, mat(0xcdd2d6), mat(0xe8e8e4)));
-  root.add(skyBlock(3.0, -8.7, 1.4, 1.2, 2.8, mat(0xb7a998)));
-  root.add(timesSquare(-1.0, -4.8, 1.7, 1.6, 3.3, mat(0xc9c6cc), 0));
-  root.add(timesSquare(0.9, -3.4, 1.5, 1.5, 2.8, mat(0xa9a6ae), 2));
+  root.add(artDeco(1.6, -6.4, 1.8, 1.8, 6.0, mat(0xdcd4c4, { tex: 'stone' }), LIMESTONE));
+  root.add(skyBlock(-3.4, -4.6, 1.4, 1.4, 3.2, mat(0xe2d3b4, { tex: 'plaster' })));
+  root.add(artDeco(3.1, -4.2, 1.3, 1.4, 3.8, mat(0xcdd2d6, { tex: 'concrete' }), mat(0xe8e8e4, { tex: 'concrete' })));
+  root.add(skyBlock(3.0, -8.7, 1.4, 1.2, 2.8, mat(0xb7a998, { tex: 'concrete' })));
+  root.add(timesSquare(-1.0, -4.8, 1.7, 1.6, 3.3, mat(0xc9c6cc, { tex: 'concrete' }), 0));
+  root.add(timesSquare(0.9, -3.4, 1.5, 1.5, 2.8, mat(0xa9a6ae, { tex: 'concrete' }), 2));
   root.add(timesSquare(-2.9, -3.25, 1.3, 1.3, 2.4, BRICKS[0], 4));
   root.add(building({ x: 1.5, z: -4.8, w: 1.0, d: 1.0, h: 4.0, wall: GLASS_DARK, trim: GLASS_TALL, windows: 'bands', plain: true }));
 
@@ -378,9 +426,9 @@ export default function build(): CityScene {
   [-9.0, -7.5, -6.0, -4.5, -3.0].forEach((z, i) => root.add(walkUp(9.0, z, 1.2, 1.4, 1.2 + (i % 3) * 0.3, i + 1))); // x=9.0 keeps the +x fire escapes inside the plinth
 
   // Central Park: pavement frame, lawn, ring path, frozen pond.
-  root.add(patch(PARK.w + 0.5, PARK.d + 0.5, mat(0xe6e1d4), { x: PARK.cx, z: PARK.cz }));
-  root.add(patch(PARK.w, PARK.d, mat(0x9fcb82), { x: PARK.cx, z: PARK.cz, h: 0.06 }));
-  const pathMat = mat(0xeee8d9);
+  root.add(patch(PARK.w + 0.5, PARK.d + 0.5, mat(0xe6e1d4, { tex: 'pavers' }), { x: PARK.cx, z: PARK.cz }));
+  root.add(patch(PARK.w, PARK.d, mat(0x9fcb82, { tex: 'grass' }), { x: PARK.cx, z: PARK.cz, h: 0.06 }));
+  const pathMat = mat(0xeee8d9, { tex: 'pavers' });
   const pathOpts = { lines: false, material: pathMat } as const;
   const px0 = PARK.cx - PARK.w / 2 + 0.55;
   const px1 = PARK.cx + PARK.w / 2 - 0.55;
@@ -395,7 +443,7 @@ export default function build(): CityScene {
     p.position.y = 0.025;
     root.add(p);
   }
-  root.add(area(ellipse(POND.rx + 0.14, POND.rz + 0.14), mat(0xe8e2d2), { x: POND.cx, z: POND.cz, h: 0.1 }));
+  root.add(area(ellipse(POND.rx + 0.14, POND.rz + 0.14), mat(0xe8e2d2, { tex: 'pavers' }), { x: POND.cx, z: POND.cz, h: 0.1 }));
   root.add(area(ellipse(POND.rx, POND.rz), waterMat(0x8fcdea), { x: POND.cx, z: POND.cz, h: 0.12 }));
   const near = (x: number, z: number) => {
     const dx = (x - POND.cx) / (POND.rx + 0.45);
@@ -440,7 +488,7 @@ export default function build(): CityScene {
 
   // Brooklyn Bridge across the East River.
   root.add(brooklynBridge(7.6));
-  root.add(anim.bob(group({ x: 9.2, y: 0.04, z: 3.0 }, ...[]).add(box(0.5, 0.08, 1.1, mat(0x3d6fb6), { y: 0 }), box(0.3, 0.1, 0.4, M.white, { y: 0.08 })), 0.02, 1.1));
+  root.add(anim.bob(group({ x: 9.2, y: 0.04, z: 4.9 }, ...[]).add(box(0.5, 0.08, 1.1, mat(0x3d6fb6), { y: 0 }), box(0.3, 0.1, 0.4, M.white, { y: 0.08 })), 0.02, 1.1));
   root.add(anim.bob(group({ x: 6.4, y: 0.04, z: 4.6 }, ...[]).add(box(0.4, 0.07, 0.9, mat(0xc8433a), { y: 0 }), box(0.25, 0.08, 0.35, M.white, { y: 0.07 })), 0.02, 1.4));
 
   // Lamps and pedestrians.
@@ -449,7 +497,7 @@ export default function build(): CityScene {
   root.add(row(3.9, -9.5, 3.9, 9.5, 8, (x, z) => lamp({ x, z })));
   root.add(row(-4.0, 8.55, 5.2, 8.55, 6, (x, z) => lamp({ x, z })));
   root.add(steamVent(-4.2, 1.9, anim));
-  root.add(steamVent(6.0, -3.6, anim));
+  root.add(steamVent(5.1, -4.5, anim));
   root.add(steamVent(2.4, -2.2, anim));
 
   // Taxi traffic.

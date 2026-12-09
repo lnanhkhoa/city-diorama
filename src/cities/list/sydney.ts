@@ -13,24 +13,24 @@ type Mat = THREE.Material;
 // front corner. East is -x, so the bridge (west of the Opera House) sits at +x.
 
 const WATER = waterMat(0x1f7fbf);
-const SEAWALL = mat(0xd3bf98);
-const PAVING = mat(0xe6d7b8);
-const STREET = mat(0x7d8087, { roughness: 0.95, surface: 'road' });
-const PATH = mat(0xe8dcbc);
+const SEAWALL = mat(0xd3bf98, { tex: 'stone' });
+const PAVING = mat(0xe6d7b8, { tex: 'pavers' });
+const STREET = mat(0x7d8087, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
+const PATH = mat(0xe8dcbc, { tex: 'sand' });
 const LAWN = M.grass;
-const SANDSTONE = mat(0xd9b17c);
-const SANDSTONE_WARM = mat(0xcf9a62);
-const BRICK = mat(0xb4694a);
-const CREAM = mat(0xeadfc6);
-const SLATE = mat(0x67646a, { roughness: 0.7 });
+const SANDSTONE = mat(0xd9b17c, { tex: 'stone' });
+const SANDSTONE_WARM = mat(0xcf9a62, { tex: 'stone' });
+const BRICK = mat(0xb4694a, { tex: 'brick' });
+const CREAM = mat(0xeadfc6, { tex: 'plaster' });
+const SLATE = mat(0x67646a, { roughness: 0.7, tex: 'slate' });
 // Summer tees and shirts: white, sky blue, coral, yellow, navy, teal. Parasols in the same family.
 const SUMMER = [0xf4f1ea, 0x6fb4e3, 0xf0745f, 0xf2c94c, 0x1f3a6b, 0x2fa59a];
 const PARASOLS = [0xf0745f, 0xf2c94c, 0x6fb4e3, 0xf4f1ea];
 function aussie(x: number, y: number, z: number, i: number, shade = false): THREE.Group {
-  return person({ x, y, z, color: SUMMER[i % SUMMER.length], umbrella: shade ? PARASOLS[i % PARASOLS.length] : undefined });
+  return person({ x, y, z, color: SUMMER[i % SUMMER.length], umbrella: shade ? PARASOLS[i % PARASOLS.length] : undefined, parasol: shade ? true : undefined });
 }
-const TERRA = mat(0xb9573c);
-const TIMBER = mat(0xa98b63);
+const TERRA = mat(0xb9573c, { tex: 'tile' });
+const TIMBER = mat(0xa98b63, { tex: 'plank' });
 const GOLD = mat(0xe0b040, { roughness: 0.35, metalness: 0.6 });
 // Aviation beacon: a plain pale lens by day, glowing red at night only.
 const BEACON = floodMat(0xd9d4cc, 0xff2211, 2.5);
@@ -79,9 +79,9 @@ const RIB = mat(0xd8ccb2, { roughness: 0.5 });
 const SHELL_W = mat(0xf6f3ec, { roughness: 0.5 });
 const BRONZE = mat(0x7a5d43, { roughness: 0.3, metalness: 0.4 });
 for (const m of [SHELL_W, RIB, BRONZE]) m.side = THREE.DoubleSide;
-const PODIUM = mat(0xe0cfae);
-const PODIUM_DARK = mat(0xbf9a6c);
-const HALL_BASE = mat(0xa3805a);
+const PODIUM = mat(0xe0cfae, { tex: 'stone' });
+const PODIUM_DARK = mat(0xbf9a6c, { tex: 'stone' });
+const HALL_BASE = mat(0xa3805a, { tex: 'stone' });
 
 /**
  * One Opera House shell: a smooth doubly-curved vault. Its open end (s = 0)
@@ -92,8 +92,8 @@ const HALL_BASE = mat(0xa3805a);
  */
 function shell(hw: number, H: number, L: number, p: Place): THREE.Group {
   const g = group(p);
-  const S = 28;
-  const K = 28;
+  const S = 40;
+  const K = 48;
   const spine = (s: number) => H * Math.cos(s * Math.PI * 0.5) ** 0.85;
   const span = (s: number) => hw * (1 - s ** 1.3) ** 0.6;
   const arch = (u: number) => (1 - Math.abs(u) ** 1.1) ** 0.7;
@@ -107,26 +107,34 @@ function shell(hw: number, H: number, L: number, p: Place): THREE.Group {
   }
   const iw: number[] = [];
   const ir: number[] = [];
+  // Cream ribs follow meridians (constant k), so they stay smooth curves
+  // instead of stair-stepping across the grid.
   for (let j = 0; j < S; j++) {
     for (let k = 0; k < K; k++) {
       const a = j * (K + 1) + k;
       const b = a + K + 1;
-      (Math.floor((j + Math.abs(k - K / 2 + 0.5)) * 0.5) % 4 === 0 ? ir : iw).push(a, b, a + 1, a + 1, b, b + 1);
+      (k % 6 === 3 && j >= 1 ? ir : iw).push(a, b, a + 1, a + 1, b, b + 1);
     }
   }
   const attr = new THREE.Float32BufferAttribute(pos, 3);
+  // One smooth normal field for both materials, so the rib/white seams do not shade as edges.
+  const full = new THREE.BufferGeometry();
+  full.setAttribute('position', attr);
+  full.setIndex([...iw, ...ir]);
+  full.computeVertexNormals();
+  const normal = full.getAttribute('normal');
   for (const [idx, m] of [[iw, SHELL_W], [ir, RIB]] as const) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', attr);
+    geo.setAttribute('normal', normal);
     geo.setIndex(idx);
-    geo.computeVertexNormals();
     addMesh(g, geo, m);
   }
   // Rolled rim along the mouth gives the thin shell a crisp edge.
-  g.add(tube(Array.from({ length: 15 }, (_, k) => {
-    const u = (k / 14) * 2 - 1;
+  g.add(tube(Array.from({ length: K + 1 }, (_, k) => {
+    const u = (k / K) * 2 - 1;
     return new THREE.Vector3(u * hw, H * arch(u), 0);
-  }), 0.03, RIB, { segments: 28 }));
+  }), 0.03, RIB, { segments: 96 }));
   // Glazed wall filling the section a little way inside the mouth, divided by
   // bronze mullions and a transom; it lights up at night.
   const s0 = 0.16;
@@ -202,9 +210,9 @@ function operaHouse(p: Place): THREE.Group {
 // ---------------------------------------------------------------------------
 
 const BRIDGE_STEEL = mat(0x58606a, { roughness: 0.55, metalness: 0.45 });
-const GRANITE = mat(0xcbb792);
-const GRANITE_DARK = mat(0xb39d78);
-const DECK = mat(0x4a4f57, { roughness: 0.9 });
+const GRANITE = mat(0xcbb792, { tex: 'stone' });
+const GRANITE_DARK = mat(0xb39d78, { tex: 'stone' });
+const DECK = mat(0x4a4f57, { roughness: 0.9, tex: 'asphalt' });
 const BALLAST = mat(0x5e5248, { roughness: 0.95 });
 /** Bridge deck underside and its surface (roadway, rail head). */
 const DECK_Y = 0.85;
@@ -319,7 +327,7 @@ interface Facade {
   curtain: boolean;
 }
 
-const punched = (c: number, fin = c): Facade => ({ body: mat(c), fin: mat(fin), curtain: false });
+const punched = (c: number, fin = c): Facade => ({ body: mat(c, { tex: 'concrete' }), fin: mat(fin), curtain: false });
 const curtain = (c: number): Facade => ({ body: mat(c, { roughness: 0.18, metalness: 0.55 }), fin: mat(0xc9d2d8, { roughness: 0.5 }), curtain: true });
 
 // Warm, weathered tones after the reference print rather than toy white.
@@ -387,7 +395,7 @@ function cbdTower(x: number, z: number, w: number, d: number, h: number, f: Faca
 /** Australia Square: round tower with vertical ribs and a deep crown band. */
 function roundTower(x: number, z: number, r: number, h: number): THREE.Group {
   const g = group({ x, z });
-  const wall = mat(0xe6e3dc);
+  const wall = mat(0xe6e3dc, { tex: 'concrete' });
   g.add(cylinder(r, r, h, wall, { segments: 24 }));
   g.add(cylinder(r + 0.04, r + 0.04, 0.34, M.glassDark, { segments: 24 }));
   const fh = 0.27;
@@ -405,7 +413,7 @@ function roundTower(x: number, z: number, r: number, h: number): THREE.Group {
 /** Sydney Tower on its Westfield podium: bronze shaft, guy cables, banded gold turret, spike. */
 function sydneyTower(p: Place): THREE.Group {
   const g = group(p);
-  g.add(building({ w: 1.8, d: 1.4, h: 0.9, wall: mat(0xdcd6ca), roof: 'flat', windows: 'bands', floorH: 0.4, plain: true, shop: 0xc8433a }));
+  g.add(building({ w: 1.8, d: 1.4, h: 0.9, wall: mat(0xdcd6ca, { tex: 'plaster' }), roof: 'flat', windows: 'bands', floorH: 0.4, plain: true, shop: 0xc8433a }));
   g.add(box(1.86, 0.06, 1.46, LEDGE, { y: 0.9 }));
   const shaft = mat(0x8c7558, { roughness: 0.5, metalness: 0.35 });
   g.add(cylinder(0.3, 0.34, 0.25, M.concrete, { y: 0.92, segments: 12 }));
@@ -533,7 +541,7 @@ function terminal(p: Place): THREE.Group {
 // Circular Quay
 // ---------------------------------------------------------------------------
 
-const STATION = mat(0x8e9397);
+const STATION = mat(0x8e9397, { tex: 'concrete' });
 const STATION_DARK = mat(0x5d636b);
 const SILVER = mat(0xc9ced3, { roughness: 0.4, metalness: 0.4 });
 const TRAIN_STRIPE = mat(0xe8b53a);
@@ -751,7 +759,7 @@ export default function build(): CityScene {
   for (const [x, z, w, d, h, f, top] of CBD) root.add(cbdTower(x, z, w, d, h, f, top));
   root.add(sydneyTower({ x: -8.3, z: 0.4 }));
   root.add(roundTower(-4.75, -5.1, 0.72, 6.4));
-  root.add(building({ x: -5.1, z: 0.75, w: 1.0, d: 0.8, h: 1.3, wall: mat(0xcdb48e), trim: CREAM, roof: 'flat', shop: 0x3d6fb6 }));
+  root.add(building({ x: -5.1, z: 0.75, w: 1.0, d: 0.8, h: 1.3, wall: mat(0xcdb48e, { tex: 'plaster' }), trim: CREAM, roof: 'flat', shop: 0x3d6fb6 }));
 
   // The Rocks: sandstone terraces and stores between the quay and the bridge.
   root.add(rocksHouse(0.3, -2.6, 1.1, 1.3, 1.0, SANDSTONE));
@@ -797,7 +805,7 @@ export default function build(): CityScene {
   root.add(area([...NORTH_SHORE, [9.8, 9.8]], LAWN, { h: 0.06 }));
   root.add(lunaPark(4.9, 8.65));
   root.add(building({ x: 3.2, z: 9.1, w: 0.8, d: 0.8, h: 1.0, wall: CREAM, trim: mat(0xcfc6b4), roof: 'flat', windows: 'bands', floorH: 0.32 }));
-  root.add(building({ x: 6.3, z: 9.0, w: 0.9, d: 0.7, h: 1.3, wall: mat(0xc9b08a), trim: CREAM, roof: 'flat', windows: 'grid', floorH: 0.34, shop: 0xc8433a }));
+  root.add(building({ x: 6.3, z: 9.0, w: 0.9, d: 0.7, h: 1.3, wall: mat(0xc9b08a, { tex: 'plaster' }), trim: CREAM, roof: 'flat', windows: 'grid', floorH: 0.34, shop: 0xc8433a }));
   root.add(rocksHouse(7.55, 8.95, 1.3, 0.7, 0.8, SANDSTONE, 'gable', TERRA));
   root.add(rocksHouse(8.95, 8.95, 1.1, 0.7, 0.95, BRICK, 'mansard'));
   root.add(rocksHouse(8.95, 9.55, 0.9, 0.4, 0.6, CREAM, 'hip', TERRA));

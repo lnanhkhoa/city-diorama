@@ -1,26 +1,28 @@
 import * as THREE from 'three';
 import {
-  Animator, M, beam, box, building, cone, createBase, crosswalk, cylinder, dome, floodMat, gableRoof, group, hipRoof, lamp, lathe, mat, tube, waterMat,
+  Animator, M, beam, box, building, cone, createBase, crosswalk, cylinder, dome, floodMat, gableRoof, group, hipRoof, lamp, lathe, mat, tube, waterMat, profile,
   patch, person, rng, road, row, scatter, sphere, tree, windowMaterial, boat, type Place,
 } from '../../kit';
 import { mergeStatic } from '../../kit/merge';
 import type { CityScene } from '../types';
 
-const SANDSTONE = mat(0xd8bd8a);
-const SANDSTONE_DARK = mat(0xc4a56f);
+const SANDSTONE = mat(0xd8bd8a, { tex: 'stone' });
+const SANDSTONE_DARK = mat(0xc4a56f, { tex: 'stone' });
 const GOLD = mat(0xe1b13a, { roughness: 0.3, metalness: 0.8 });
 const SPIRE_GREEN = mat(0x6f9a82, { roughness: 0.5, metalness: 0.2 });
-const SLATE = mat(0x5f6b7a, { roughness: 0.7 });
+const SLATE = mat(0x5f6b7a, { roughness: 0.7, tex: 'slate' });
 const BUS_RED = mat(0xd02f2b, { roughness: 0.4 });
 const CAB_BLACK = mat(0x1d1f23, { roughness: 0.35 });
-const PORTLAND = mat(0xe6dfd0);
+const PORTLAND = mat(0xe6dfd0, { tex: 'stone' });
 // Dome lead: plain by day, floodlit warm at night.
 const LEAD = floodMat(0x8fa0a3, 0xffd9a0, 0.45, { roughness: 0.45 });
+// Clock dials: ivory by day, backlit warm white at night.
+const DIAL = floodMat(0xf4efe0, 0xffeab8, 2.0, { roughness: 0.4 });
 const SHARD_GLASS = mat(0x4a6f8c, { roughness: 0.1, metalness: 0.6 });
 const SHARD_RIB = mat(0xc4deee, { roughness: 0.15, metalness: 0.55 });
-const TB_STONE = mat(0xbfb7a4);
+const TB_STONE = mat(0xbfb7a4, { tex: 'stone' });
 const TB_BLUE = mat(0x3f78b8, { roughness: 0.5, metalness: 0.2 });
-const BRICK_COLORS = [mat(0xa8613f), mat(0xe8dcc3), mat(0xc9c4ba), mat(0xb5583f), mat(0xd9cdb6)];
+const BRICK_COLORS = [mat(0xa8613f, { tex: 'brick' }), mat(0xe8dcc3, { tex: 'plaster' }), mat(0xc9c4ba, { tex: 'plaster' }), mat(0xb5583f, { tex: 'brick' }), mat(0xd9cdb6, { tex: 'plaster' })];
 const UMBRELLAS = [0xc8433a, 0x2f343b, 0x3d6fb6, 0xe0b43a, 0xf4f4f0];
 const COATS = [0x2b2d33, 0x1f2a44, 0x3a3d42, 0xb08a5c, 0x23262b, 0x2d3a55, 0xc8433a, 0x4a4f57, 0xd9a93a, 0x7a6a55];
 
@@ -115,7 +117,7 @@ function elizabethTower(p: Place): THREE.Group {
     rim.rotation.x = Math.PI / 2;
     rim.position.set(0, 4.4, 0.5);
     f.add(rim);
-    const face = cylinder(0.4, 0.4, 0.04, M.white, { segments: 28 });
+    const face = cylinder(0.4, 0.4, 0.04, DIAL, { segments: 28 });
     face.rotation.x = Math.PI / 2;
     face.position.set(0, 4.4, 0.52);
     f.add(face);
@@ -253,7 +255,7 @@ function towerBridge(x: number): THREE.Group {
   const g = group({ x });
   const zc = 0.5;
   const tz = [-0.6, 1.6];
-  const roofM = mat(0x4f5d73, { roughness: 0.6 });
+  const roofM = mat(0x4f5d73, { roughness: 0.6, tex: 'slate' });
   for (const z of tz) {
     const t = group({ z });
     t.add(box(1.3, 0.25, 1.0, TB_STONE));
@@ -294,7 +296,7 @@ function towerBridge(x: number): THREE.Group {
     g.add(box(0.05, 0.14, RIVER_Z1 - RIVER_Z0 + 0.3, TB_BLUE, { x: sx * 0.5, y: 0.05, z: zc }));
   }
   // Bascule leaves between the towers, and anchor pillars flanking the approach so both roads stay open.
-  g.add(box(0.8, 0.012, 1.2, mat(0x8f949b), { y: 0.05, z: zc }));
+  g.add(box(0.8, 0.012, 1.2, mat(0x8f949b, { tex: 'pavers' }), { y: 0.05, z: zc }));
   for (const z of [ANCHOR_N, ANCHOR_S]) for (const sx of [-1, 1]) {
     g.add(box(0.2, 0.4, 0.3, TB_STONE, { x: sx * 0.55, z }));
     g.add(box(0.26, 0.05, 0.36, TB_STONE, { x: sx * 0.55, y: 0.4, z }));
@@ -302,13 +304,55 @@ function towerBridge(x: number): THREE.Group {
   return g;
 }
 
+// Westminster Bridge deck: runs along Z across the river (z -1.6 to 2.6), centred on BRIDGE_Z. Approach ramps climb from the
+// embankment roads (|dz| 2.5) to the flat span (|dz| 1.5) so the arches stand clear of the water.
+const BRIDGE_Z = (RIVER_Z0 + RIVER_Z1) / 2;
+const DECK_Y = 0.4;
+const RAMP_FOOT = 2.5;
+const RAMP_TOP = 1.5;
+/** Road-surface height of the bridge at world z (0 off the bridge). */
+function deckTop(z: number): number {
+  const a = Math.abs(z - BRIDGE_Z);
+  if (a >= RAMP_FOOT) return 0;
+  if (a >= RAMP_TOP) return 0.012 + ((DECK_Y - 0.012) * (RAMP_FOOT - a)) / (RAMP_FOOT - RAMP_TOP);
+  return DECK_Y;
+}
+
 function westminsterBridge(x: number): THREE.Group {
   const g = group({ x });
   const green = mat(0x5d8b66, { roughness: 0.6 });
-  for (const sx of [-1, 1]) g.add(box(0.05, 0.12, RIVER_Z1 - RIVER_Z0 + 0.1, green, { x: sx * 0.5, y: 0.05, z: 0.5 }));
-  // Piers flank the road (cars drive over the middle) and rise clear of the water.
-  for (const sx of [-1, 1]) for (const z of [-0.8, 0.5, 1.8]) g.add(box(0.2, 0.32, 0.2, TB_STONE, { x: sx * 0.66, y: -0.05, z }));
-  for (const sx of [-1, 1]) for (const z of [-1.2, -0.3, 0.5, 1.3, 2.2]) g.add(lamp({ x: sx * 0.5, y: 0.05, z }));
+  const road = mat(0x575d66, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
+  // Road slab (side profile u along the bridge), ramps included.
+  const deck: [number, number][] = [[-RAMP_FOOT, 0], [-RAMP_TOP, DECK_Y - 0.045], [RAMP_TOP, DECK_Y - 0.045], [RAMP_FOOT, 0], [RAMP_FOOT, 0.012], [RAMP_TOP, DECK_Y], [-RAMP_TOP, DECK_Y], [-RAMP_FOOT, 0.012]];
+  g.add(profile(deck, 1.0, road, { ry: Math.PI / 2, z: BRIDGE_Z }));
+  // Green fascia with five shallow arches over the water, stone piers between them; a parapet rises 0.045 above the road.
+  const SPAN = RIVER_Z1 - RIVER_Z0;
+  const PIER = 0.14;
+  const ARCH = (SPAN - 4 * PIER) / 5;
+  const SPRING = 0.03;
+  const RISE = 0.27;
+  const par = 0.045;
+  const bottom: [number, number][] = [[-RAMP_FOOT, 0]];
+  for (let k = 0; k < 5; k++) {
+    const a0 = -SPAN / 2 + k * (ARCH + PIER);
+    const cx = a0 + ARCH / 2;
+    // Arches under the approach ramps stay below the road that climbs over them.
+    const rise = Math.min(RISE, deckTop(BRIDGE_Z + cx) + par - SPRING - 0.09);
+    bottom.push([a0, 0], [a0, SPRING]);
+    for (let i = 1; i < 12; i++) {
+      const t = Math.PI - (i / 12) * Math.PI;
+      bottom.push([cx + Math.cos(t) * (ARCH / 2), SPRING + Math.sin(t) * rise]);
+    }
+    bottom.push([a0 + ARCH, SPRING], [a0 + ARCH, 0]);
+  }
+  bottom.push([RAMP_FOOT, 0]);
+  const fascia: [number, number][] = [...bottom, [RAMP_FOOT, 0.012 + par], [RAMP_TOP, DECK_Y + par], [-RAMP_TOP, DECK_Y + par], [-RAMP_FOOT, 0.012 + par]];
+  for (const sx of [-1, 1]) g.add(profile(fascia, 0.06, green, { ry: Math.PI / 2, x: sx * 0.5, z: BRIDGE_Z }));
+  for (let k = 0; k < 4; k++) {
+    const u = -SPAN / 2 + ARCH + PIER / 2 + k * (ARCH + PIER);
+    g.add(box(1.12, 0.2, PIER + 0.03, TB_STONE, { z: BRIDGE_Z + u }));
+  }
+  for (const sx of [-1, 1]) for (const z of [-0.9, -0.2, 0.5, 1.2, 1.9]) g.add(lamp({ x: sx * 0.5, y: DECK_Y + par, z }));
   return g;
 }
 
@@ -318,21 +362,22 @@ function londonEye(p: Place, anim: Animator): THREE.Group {
   const R = 2.6;
   const hubY = 3.3;
   const white = floodMat(0xf5f5f2, 0xcfe4ff, 0.8, { roughness: 0.4 });
-  const cable = mat(0xdfe3e6, { roughness: 0.5 });
+  const rimGlow = floodMat(0xf5f5f2, 0x3f8cff, 1.6, { roughness: 0.4 });
+  const cable = floodMat(0xdfe3e6, 0x9cc8ff, 0.9, { roughness: 0.5 });
   const wheel = group({ y: hubY });
   const N = 48;
   const pt = (a: number, x: number, r = R): [number, number, number] => [x, Math.cos(a) * r, Math.sin(a) * r];
   const rig = group();
   for (const x of [-0.1, 0.1]) {
-    for (let i = 0; i < N; i++) rig.add(beam(pt((i / N) * Math.PI * 2, x), pt(((i + 1) / N) * Math.PI * 2, x), 0.06, white));
+    for (let i = 0; i < N; i++) rig.add(beam(pt((i / N) * Math.PI * 2, x), pt(((i + 1) / N) * Math.PI * 2, x), 0.06, rimGlow));
     for (let i = 0; i < 24; i++) rig.add(beam([x * 0.3, 0, 0], pt((i / 24) * Math.PI * 2, x), 0.014, cable));
   }
-  for (let i = 0; i < N; i += 2) rig.add(beam(pt((i / N) * Math.PI * 2, -0.1), pt((i / N) * Math.PI * 2, 0.1), 0.03, white));
+  for (let i = 0; i < N; i += 2) rig.add(beam(pt((i / N) * Math.PI * 2, -0.1), pt((i / N) * Math.PI * 2, 0.1), 0.03, rimGlow));
   rig.add(cylinder(0.2, 0.2, 0.46, white, { segments: 12 }).rotateZ(Math.PI / 2).translateY(-0.23));
   mergeStatic(rig);
   wheel.add(rig);
   // Bold blue pods, lit at night like the real wheel; egg-shaped, long axis along the rim tangent.
-  const capMat = floodMat(0x5b9bd8, 0xbfe3ff, 1.1, { roughness: 0.25 });
+  const capMat = floodMat(0x5b9bd8, 0xffc66e, 1.7, { roughness: 0.25 });
   const caps: THREE.Group[] = [];
   const CAPS = 32;
   for (let i = 0; i < CAPS; i++) {
@@ -355,7 +400,7 @@ function londonEye(p: Place, anim: Animator): THREE.Group {
   g.add(beam([-0.36, 0, 1.7], [-0.16, hubY, 0], 0.1, white));
   g.add(beam([-0.36, 0, -1.3], [-0.16, hubY, 0], 0.1, white));
   g.add(beam([-0.36, 0.05, 1.7], [-0.36, 0.05, -1.3], 0.08, white));
-  g.add(patch(1.2, 0.9, mat(0xb9b4aa), { z: 1.3, x: 0.2 }));
+  g.add(patch(1.2, 0.9, mat(0xb9b4aa, { tex: 'pavers' }), { z: 1.3, x: 0.2 }));
   return g;
 }
 
@@ -411,12 +456,12 @@ export default function build(): CityScene {
   root.add(createBase({ top: M.asphalt, side: mat(0x4d535b, { roughness: 0.9 }) }));
 
   // Pavement ground on both banks.
-  root.add(patch(19.6, 7.6, mat(0xa9a9a6), { z: -5.8, h: 0.02 }));
-  root.add(patch(19.6, 6.6, mat(0xa9a9a6), { z: 6.5, h: 0.02 }));
+  root.add(patch(19.6, 7.6, mat(0xa9a9a6, { tex: 'pavers' }), { z: -5.8, h: 0.02 }));
+  root.add(patch(19.6, 6.6, mat(0xa9a9a6, { tex: 'pavers' }), { z: 6.5, h: 0.02 }));
 
   // River Thames across the whole tile.
   root.add(patch(19.9, RIVER_Z1 - RIVER_Z0, waterMat(0x6f94ad), { z: (RIVER_Z0 + RIVER_Z1) / 2, h: 0.03 }));
-  const wallM = mat(0xb8b3a8, { roughness: 0.8 });
+  const wallM = mat(0xb8b3a8, { roughness: 0.8, tex: 'stone' });
   const BX = [-0.35, 0.75, 5.15, 6.25];
   for (const z of [RIVER_Z0 - 0.07, RIVER_Z1 + 0.07]) {
     for (const [a, b] of [[-9.9, BX[0]], [BX[1], BX[2]], [BX[3], 9.9]] as const) {
@@ -429,7 +474,7 @@ export default function build(): CityScene {
   root.add(patch(5.2, 1.6, M.grass, { x: -6.6, z: 6.6, h: 0.03 }));
 
   // Roads: embankments and two crossings.
-  const RD = mat(0x575d66, { roughness: 0.95, surface: 'road' });
+  const RD = mat(0x575d66, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
   root.add(road(-10, -2.3, 10, -2.3, 0.6, { material: RD }));
   root.add(road(-10, 3.5, 10, 3.5, 0.6, { material: RD }));
   root.add(road(0.2, -10, 0.2, 10, 0.9, { material: RD }));
@@ -493,29 +538,33 @@ export default function build(): CityScene {
   root.add(anim.follow(londoner(0, 0, 0, 4), quayWalk, 0.24, 0.3, true));
   const towerWalk: [number, number][] = [[6.8, 4.2], [9.3, 4.2], [9.3, 4.5], [6.8, 4.5]];
   root.add(anim.follow(londoner(0, 0.02, 0, 5, true), towerWalk, 0.25, 0, true));
-  // Westminster Bridge: dry walkers on the free edges of the deck (top 0.05), outside the car lanes (x 0.0 and 0.4).
-  const bridgeE: [number, number][] = [[0.595, -1.7], [0.595, 2.7]];
-  const bridgeW: [number, number][] = [[-0.18, 2.7], [-0.18, -1.7]];
-  root.add(anim.follow(londoner(0, 0.05, 0, 0, true), bridgeE, 0.22, 0, true));
-  root.add(anim.follow(londoner(0, 0.05, 0, 7, true), bridgeW, 0.22, 0.4, true));
+  // Westminster Bridge: dry walkers on the free edges of the flat span, outside the car lanes (x 0.0 and 0.4).
+  const bridgeE: [number, number][] = [[0.595, -0.9], [0.595, 1.9]];
+  const bridgeW: [number, number][] = [[-0.18, 1.9], [-0.18, -0.9]];
+  root.add(anim.follow(londoner(0, DECK_Y, 0, 0, true), bridgeE, 0.22, 0, true));
+  root.add(anim.follow(londoner(0, DECK_Y, 0, 7, true), bridgeW, 0.22, 0.4, true));
 
   // Traffic: left-hand driving. Embankment roads.
   const alongX = (z: number, dir: 1 | -1): [number, number][] => [[-dir * 9.6, z], [dir * 9.6, z]];
   const alongZ = (x: number, dir: 1 | -1): [number, number][] => [[x, -dir * 9.6], [x, dir * 9.6]];
-  const fleet = (path: [number, number][], speed: number, n: number, kinds: ('bus' | 'cab' | 'car')[], off: number) => {
+  const fleet = (path: [number, number][], speed: number, n: number, kinds: ('bus' | 'cab' | 'car')[], off: number, onBridge = false) => {
     for (let i = 0; i < n; i++) {
       const k = kinds[i % kinds.length];
       const o = k === 'bus' ? doubleDecker({ y: 0.05 }) : k === 'cab' ? blackCab({ y: 0.05 }) : miniCar(i);
       mergeStatic(o);
       root.add(anim.follow(o, path, speed, i / n + off));
+      if (onBridge) {
+        const y0 = o.position.y;
+        anim.add(() => { o.position.y = y0 + deckTop(o.position.z); });
+      }
     }
   };
   fleet(alongX(-2.45, 1), 1.3, 4, ['bus', 'cab', 'cab', 'car'], 0);
   fleet(alongX(-2.15, -1), 1.3, 4, ['cab', 'bus', 'car', 'cab'], 0.1);
   fleet(alongX(3.35, 1), 1.2, 4, ['bus', 'cab', 'car', 'cab'], 0.05);
   fleet(alongX(3.65, -1), 1.2, 4, ['cab', 'cab', 'bus', 'car'], 0.2);
-  fleet(alongZ(0.0, 1), 1.0, 4, ['bus', 'cab', 'cab', 'bus'], 0.05);
-  fleet(alongZ(0.4, -1), 1.0, 4, ['cab', 'bus', 'car', 'cab'], 0.15);
+  fleet(alongZ(0.0, 1), 1.0, 4, ['bus', 'cab', 'cab', 'bus'], 0.05, true);
+  fleet(alongZ(0.4, -1), 1.0, 4, ['cab', 'bus', 'car', 'cab'], 0.15, true);
   fleet(alongZ(5.5, 1), 1.0, 3, ['bus', 'cab', 'car'], 0.1);
   fleet(alongZ(5.9, -1), 1.0, 3, ['cab', 'car', 'bus'], 0.3);
 

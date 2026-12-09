@@ -15,17 +15,17 @@ import SUGARLOAF from '../shapes/sugarloaf.shape';
 // Christ (left) and Sugarloaf (right); a small bay sits behind them. On the right the Maracanã and the
 // Maracanãzinho dome stand in front of a favela climbing terraces along the back and right edges.
 
-const GROUND = mat(0xc9cbc8, { roughness: 0.9 });
+const GROUND = mat(0xc9cbc8, { roughness: 0.9, tex: 'pavers' });
 const GRANITE = mat(0x8d8174, { roughness: 0.9, flat: true });
 const FOREST = mat(0x3f7a36, { flat: true });
-const SAND = mat(0xf0dcaa);
+const SAND = mat(0xf0dcaa, { tex: 'sand' });
 const SEA = waterMat(0x3f9fcf);
 // Floodlit at night, as the real statue is.
 const STATUE = floodMat(0xf6f5ef, 0xe4ecff, 0.6, { roughness: 0.6 });
 // Stadium pitch under floodlights at night.
 const PITCH = floodMat(0x5e9b46, 0x9fe07a, 0.35);
 const PITCH_LIGHT = floodMat(0x74b257, 0xb5f08f, 0.35);
-const TERRACE = mat(0x6d8a4c, { flat: true });
+const TERRACE = mat(0x6d8a4c, { flat: true, tex: 'grass' });
 const FAVELA = [0xe8503a, 0xf2b630, 0x3aa0d8, 0x62b94e, 0xe66fa8, 0xf08a3c, 0x8a62c9, 0x2fb5a3, 0xf4e04d, 0xd9482f];
 // Favela roofs: bare concrete slabs and a few clay tiles.
 const FAVELA_ROOFS = [0xd9d3c7, 0xe8e2d6, 0xb9b3a7, 0xc9693f];
@@ -34,6 +34,8 @@ const UMBRELLAS = [0xe8503a, 0xf2b630, 0x3aa0d8, 0xe66fa8, 0x62b94e, 0xf08a3c];
 const BEACHWEAR = [0xff6b5a, 0x1fc1c9, 0xffd23f, 0xffffff, 0x3fbf5f, 0xe66fa8, 0x3aa0d8, 0xf08a3c];
 // Copacabana apartment walls as in the poster: concrete grey, sand, cream, salmon, blue-grey, white, taupe.
 const FACADES = [0xbdbcb6, 0xdac9a6, 0xece5d3, 0xc98a6a, 0x9eabc2, 0xf1efe8, 0x8c8173, 0xd9c08f, 0xc7b8a4];
+const CONCRETE_FACADES = new Set([0xbdbcb6, 0x8c8173]);
+const favelaRoof = (hex: number) => mat(hex, { tex: hex === 0xc9693f ? 'tile' : 'concrete' });
 
 /** Copacabana's black-and-white wave paving, drawn in code: one wave and two stripes per tile, tiling both ways. */
 function promenadeMaterial(): THREE.MeshStandardMaterial {
@@ -176,12 +178,12 @@ function favela(rand: () => number): THREE.Group {
   const house = (x: number, y: number, z: number, ry: number, maxS: number) => {
     const s = Math.min(maxS, 0.36 + rand() * 0.16);
     const h = 0.24 + rand() * 0.2;
-    const c = mat(FAVELA[Math.floor(rand() * FAVELA.length)]);
+    const c = mat(FAVELA[Math.floor(rand() * FAVELA.length)], { tex: 'plaster' });
     g.add(box(s, h, s * (0.85 + rand() * 0.3), c, { x, y, z, ry }));
-    g.add(box(s * 1.08, 0.04, s * 1.08, mat(FAVELA_ROOFS[Math.floor(rand() * FAVELA_ROOFS.length)]), { x, y: y + h, z, ry }));
+    g.add(box(s * 1.08, 0.04, s * 1.08, favelaRoof(FAVELA_ROOFS[Math.floor(rand() * FAVELA_ROOFS.length)]), { x, y: y + h, z, ry }));
     if (rand() < 0.3) {
       const s2 = s * 0.7;
-      g.add(box(s2, 0.2, s2, mat(FAVELA[Math.floor(rand() * FAVELA.length)]), { x: x + (rand() - 0.5) * 0.08, y: y + h + 0.04, z, ry }));
+      g.add(box(s2, 0.2, s2, mat(FAVELA[Math.floor(rand() * FAVELA.length)], { tex: 'plaster' }), { x: x + (rand() - 0.5) * 0.08, y: y + h + 0.04, z, ry }));
     }
     // A lit window on the face toward the camera for two houses in three.
     if (rand() < 0.66) {
@@ -219,7 +221,7 @@ function maracana(p: Place): THREE.Group {
   const A = 2.9;
   const B = 2.55;
   const H = 1.1;
-  g.add(prism(ellipse(A, B), H, mat(0xe9e6df), { holes: [ellipse(A - 0.3, B - 0.3)] }));
+  g.add(prism(ellipse(A, B), H, mat(0xe9e6df, { tex: 'concrete' }), { holes: [ellipse(A - 0.3, B - 0.3)] }));
   // Glazed concourse band, lit at night.
   g.add(prism(ellipse(A + 0.02, B + 0.02), 0.12, windowMaterial, { y: 0.5, holes: [ellipse(A - 0.05, B - 0.05)] }));
   g.add(prism(ellipse(A - 0.3, B - 0.3), 0.85, mat(0x3d6fb0), { holes: [ellipse(A - 0.8, B - 0.8)] }));
@@ -253,7 +255,7 @@ function maracana(p: Place): THREE.Group {
 function maracanazinho(p: Place): THREE.Group {
   const g = group(p);
   const R = 1.2;
-  g.add(cylinder(R, R, 0.55, mat(0xe9e6df), { segments: 32 }));
+  g.add(cylinder(R, R, 0.55, mat(0xe9e6df, { tex: 'concrete' }), { segments: 32 }));
   g.add(cylinder(R + 0.015, R + 0.015, 0.16, windowMaterial, { y: 0.2, segments: 32, open: true }));
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * Math.PI * 2;
@@ -336,7 +338,7 @@ export default function build(): CityScene {
   // --- Apartment blocks: a wall along Avenida Atlântica (fronts at z 2.2), more along the central avenue. ---
   const apartment = (x: number, z: number, w: number, d: number, h: number, i: number, shopColor?: number) => {
     root.add(building({
-      x, z, w, d, h, wall: mat(FACADES[i % FACADES.length]), windows: 'grid', floorH: 0.42,
+      x, z, w, d, h, wall: mat(FACADES[i % FACADES.length], { tex: CONCRETE_FACADES.has(FACADES[i % FACADES.length]) ? 'concrete' : 'plaster' }), windows: 'grid', floorH: 0.42,
       shop: shopColor,
     }));
   };

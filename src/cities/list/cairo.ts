@@ -9,31 +9,34 @@ import FELUCCA from '../shapes/felucca.shape';
 import MOSQUE from '../shapes/muhammad-ali-mosque.shape';
 import SPHINX from '../shapes/sphinx.shape';
 
-const SAND = mat(0xd9bb82);
-const PAVE = mat(0xece0c0);
-const ROCK = mat(0xb8935e, { roughness: 0.95 });
-const STREET = mat(0xb89a68, { roughness: 0.95 });
-const STONE = mat(0xd9a45a, { roughness: 0.95 });
-const STONE_DARK = mat(0xc08c48, { roughness: 0.95 });
-const CASING = mat(0xf1e6cf, { roughness: 0.8 });
-const ALABASTER = mat(0xe6dcc3, { roughness: 0.7 });
+const SAND = mat(0xd9bb82, { tex: 'sand' });
+const PAVE = mat(0xece0c0, { tex: 'pavers' });
+const ROCK = mat(0xb8935e, { roughness: 0.95, tex: 'sand' });
+const STREET = mat(0xb89a68, { roughness: 0.95, tex: 'sand' });
+// Pyramid masonry: sand-coloured by day, softly floodlit warm at night so the Giza group reads as one lit ensemble.
+const STONE = floodMat(0xd9a45a, 0xe8aa62, 0.16, { roughness: 0.95, tex: 'stone' });
+const STONE_DARK = mat(0xc08c48, { roughness: 0.95, tex: 'stone' });
+const CASING = floodMat(0xf1e6cf, 0xfff0d2, 0.3, { roughness: 0.8 });
+const ALABASTER = mat(0xe6dcc3, { roughness: 0.7, tex: 'plaster' });
 const LEAD = mat(0x9ba6ad, { roughness: 0.55, metalness: 0.2 });
 // Muhammad Ali Mosque walls: alabaster by day, floodlit warm white at night like the real mosque.
 const MOSQUE_WALL = floodMat(0xe6dcc3, 0xffe2b0, 0.4, { roughness: 0.7 });
-const WALLS = [mat(0xd9bd8c), mat(0xe3cba0), mat(0xcfae7a), mat(0xe8d4ac)];
+const WALLS = [0xd9bd8c, 0xe3cba0, 0xcfae7a, 0xe8d4ac].map((c) => mat(c, { tex: 'plaster' }));
 const TOWER = mat(0xd6cab4);
+const TOWER_CONCRETE = mat(0xd6cab4, { tex: 'concrete' });
 const TOWER_LATTICE = mat(0xb4a68c);
 const TOWER_SHAFT = mat(0x8f8472);
-const DUNE = mat(0xcda262);
+const DUNE = mat(0xcda262, { tex: 'sand' });
 const NILE = waterMat(0x4f9fb8);
-const GREEN = mat(0x7fae56);
-const PLATEAU = mat(0xcaa874);
-const ROAD = mat(0x6a6460, { roughness: 0.95, surface: 'road' });
+const GREEN = mat(0x7fae56, { tex: 'grass' });
+const PLATEAU = mat(0xcaa874, { tex: 'stone' });
+const ROAD = mat(0x6a6460, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
 
-const STONE_LIGHT = mat(0xe3b86e, { roughness: 0.95 });
-const NEMES_DARK = mat(0x8f6a38, { roughness: 0.9 });
+const STONE_LIGHT = mat(0xe3b86e, { roughness: 0.95, tex: 'stone' });
+const PYRAMID_LIGHT = floodMat(0xe3b86e, 0xeeb46c, 0.18, { roughness: 0.95, tex: 'stone' });
+const NEMES_DARK = floodMat(0x8f6a38, 0x9a6a38, 0.12, { roughness: 0.9 });
 const REED = mat(0x6f8f3e, { flat: true });
-const STONE_FLOOD = floodMat(0xd9a45a, 0xffb866, 0.35, { roughness: 0.95 });
+const STONE_FLOOD = floodMat(0xd9a45a, 0xe8a458, 0.15, { roughness: 0.95 });
 const TIMBER = mat(0x6b5436);
 const TANK = mat(0x2f3d46);
 const BX = -1.2; // Qasr el-Nil bridge, centre x
@@ -50,7 +53,7 @@ function pyramid(w: number, h: number, x: number, z: number, courses: number, ca
   for (let i = 0; i < n; i++) {
     const rb = R * (1 - (i / n) * f);
     const rt = R * (1 - ((i + 1) / n) * f) + (cap || i < n - 1 ? 0.018 * R : 0);
-    g.add(cylinder(Math.max(rt, 0.001), rb, ch, i % 2 ? STONE_LIGHT : STONE, { y: i * ch, segments: 4, ry: Math.PI / 4 }));
+    g.add(cylinder(Math.max(rt, 0.001), rb, ch, i % 2 ? PYRAMID_LIGHT : STONE, { y: i * ch, segments: 4, ry: Math.PI / 4 }));
   }
   if (cap) {
     const cw = w * (1 - f);
@@ -78,7 +81,7 @@ function cairoTower(p: Place): THREE.Group {
   const y0 = 0.3;
   // Hyperbola: r 0.44 at the base, 0.26 at the waist (60% up), flaring to ~0.35 at the top.
   const radius = (t: number) => Math.sqrt(0.26 * 0.26 + 0.35 * (t - 0.6) * (t - 0.6)) + 0.02;
-  g.add(cylinder(0.5, 0.62, y0, TOWER));
+  g.add(cylinder(0.5, 0.62, y0, TOWER_CONCRETE));
   g.add(cylinder(0.09, 0.11, H, TOWER_SHAFT, { y: y0, segments: 8 }));
   const tiers = 8;
   const cols = 10;
@@ -100,9 +103,9 @@ function cairoTower(p: Place): THREE.Group {
   }
   const top = y0 + H;
   // Closed cabin: tapered underside, glazed drum, roof ring.
-  g.add(cylinder(0.62, 0.37, 0.25, TOWER, { y: top }));
+  g.add(cylinder(0.62, 0.37, 0.25, TOWER_CONCRETE, { y: top }));
   g.add(cylinder(0.6, 0.6, 0.4, windowMaterial, { y: top + 0.25, segments: 16 }));
-  g.add(cylinder(0.66, 0.66, 0.06, TOWER, { y: top + 0.65, segments: 16 }));
+  g.add(cylinder(0.66, 0.66, 0.06, TOWER_CONCRETE, { y: top + 0.65, segments: 16 }));
   // Lotus bud: 8 open petals bulging out, then closing to the tip around a lit core.
   const c = top + 0.71;
   g.add(cylinder(0.14, 0.22, 1.0, lampMaterial, { y: c, segments: 8 }));
@@ -262,7 +265,7 @@ export default function build(): CityScene {
   // Gezira island with Cairo Tower (kept clear of the Sphinx sight line).
   const TX = 5.4;
   root.add(patch(4.6, 1.5, GREEN, { x: TX, z: NZ, h: 0.1 }));
-  root.add(patch(2.2, 1.1, mat(0xcfc3a0), { x: TX, z: NZ, h: 0.12 }));
+  root.add(patch(2.2, 1.1, mat(0xcfc3a0, { tex: 'pavers' }), { x: TX, z: NZ, h: 0.12 }));
   root.add(cairoTower({ x: TX, y: 0.12, z: NZ }));
   root.add(row(TX - 1.8, NZ + 0.45, TX + 1.8, NZ + 0.45, 4, (x, z) => tree({ x, z, kind: 'palm', s: 1.3 })));
   root.add(row(TX - 1.8, NZ - 0.45, TX + 1.8, NZ - 0.45, 4, (x, z) => tree({ x, z, kind: 'round', s: 0.9 })));
@@ -365,7 +368,7 @@ export default function build(): CityScene {
   for (let i = 0; i < 5; i++) root.add(anim.follow(cairene(0, 0, i + 1, 0.03), prom, 0.35, i / 5, true));
 
   // Back right: Citadel + Muhammad Ali Mosque, with Old Cairo blocks.
-  root.add(patch(8.2, 6.0, mat(0xdcc392), { x: 5.4, z: -6.4 }));
+  root.add(patch(8.2, 6.0, mat(0xdcc392, { tex: 'pavers' }), { x: 5.4, z: -6.4 }));
   root.add(muhammadAli({ x: 6.0, z: -6.2 }));
   const oldCairo: [number, number, number, number, number, boolean][] = [
     [0.8, -4.0, 1.2, 1.4, 0.8, false], [2.2, -2.4, 1.5, 1.3, 0.7, true], [4.8, -2.0, 1.7, 1.2, 0.8, false],

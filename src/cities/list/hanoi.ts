@@ -15,20 +15,20 @@ import MOTORBIKE from '../shapes/motorbike.shape';
 
 const RUST = mat(0xb9552c, { roughness: 0.7, metalness: 0.25 });
 const RUST_DARK = mat(0x7a4a36, { roughness: 0.75, metalness: 0.2 });
-const PIER_STONE = mat(0xa29d94, { roughness: 0.9 });
-const TILE = mat(0xd0623a, { roughness: 0.8 });
-const BRICK = mat(0x9c4f37, { roughness: 0.85 });
-const BRICK_DARK = mat(0x7a3a2a, { roughness: 0.85 });
-const BRICK_FLOOR = mat(0xb4644a, { roughness: 0.9 });
-const BANK_STONE = mat(0xd8c98e);
+const PIER_STONE = mat(0xa29d94, { roughness: 0.9, tex: 'stone' });
+const TILE = mat(0xd0623a, { roughness: 0.8, tex: 'tile' });
+const BRICK = mat(0x9c4f37, { roughness: 0.85, tex: 'brick' });
+const BRICK_DARK = mat(0x7a3a2a, { roughness: 0.85, tex: 'brick' });
+const BRICK_FLOOR = mat(0xb4644a, { roughness: 0.9, tex: 'brick' });
+const BANK_STONE = mat(0xd8c98e, { tex: 'stone' });
 const SHUTTER = mat(0x3f7a5a, { roughness: 0.8 });
 const IRON_DARK = mat(0x3b4a3f, { roughness: 0.6, metalness: 0.3 });
 // Hoan Kiem's water is an opaque jade green from its algae, not clear turquoise.
 const LAKE = waterMat(0x6f9e72);
-const ASPHALT = mat(0x8a8d90, { roughness: 0.95, surface: 'road' });
-const PLAZA = mat(0xd9d5c8);
-const LAWN_EDGE = mat(0xf1eee4);
-const VILLA_WALL = mat(0xf0dcae);
+const ASPHALT = mat(0x8a8d90, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
+const PLAZA = mat(0xd9d5c8, { tex: 'pavers' });
+const LAWN_EDGE = mat(0xf1eee4, { tex: 'stone' });
+const VILLA_WALL = mat(0xf0dcae, { tex: 'plaster' });
 const HOUSE_COLORS = [0xf0d27a, 0x8fb6d8, 0x9cc48a, 0xe7a99a, 0xe8a05a, 0xf3e3b0, 0xe6c15a, 0xb7d4a0, 0xd98a6a, 0x7fa8d0];
 const AWNINGS = [0xc8433a, 0x3d6fb6, 0x4a9a5b, 0xe0b43a, 0xf4f4f0];
 // Scooter body colours: the Rodin asset's red first, then common Hanoi scooter paints.
@@ -94,7 +94,7 @@ function vendor(x: number, z: number, ry: number): THREE.Group {
 
 function tubeHouse(x: number, z: number, w: number, d: number, h: number, color: number, hip: boolean): THREE.Group {
   const g = group({ x, z });
-  const wall = mat(color);
+  const wall = mat(color, { tex: 'plaster' });
   const floorH = 0.5;
   const floors = Math.max(2, Math.floor((h - 0.1) / floorH));
   const hash = Math.abs(Math.round(x * 5 + z * 3));
@@ -128,9 +128,9 @@ function villa(x: number, z: number, w: number, d: number, ry = 0): THREE.Group 
 function turtleTower(p: Place): THREE.Group {
   const g = group(p);
   // Plain by day, floodlit warm at night like the real tower.
-  const wall = floodMat(0xdcd8cd, 0xffd9a0, 0.45, { roughness: 0.85 });
-  const ledge = floodMat(0xb7b2a5, 0xffc888, 0.35, { roughness: 0.85 });
-  const stain = floodMat(0xc8c3b5, 0xffd9a0, 0.4, { roughness: 0.9 });
+  const wall = floodMat(0xdcd8cd, 0xffd9a0, 0.45, { roughness: 0.85, tex: 'stone' });
+  const ledge = floodMat(0xb7b2a5, 0xffc888, 0.35, { roughness: 0.85, tex: 'stone' });
+  const stain = floodMat(0xc8c3b5, 0xffd9a0, 0.4, { roughness: 0.9, tex: 'stone' });
   g.add(box(0.64, 0.06, 0.64, ledge));
   // [width, height, arches per face]
   const storeys: [number, number, number][] = [[0.5, 0.44, 2], [0.4, 0.34, 2], [0.31, 0.27, 1]];
@@ -266,15 +266,16 @@ function flagTower(p: Place): THREE.Group {
   // Lantern head: wider than the shaft top, lit windows, overhanging flat cap.
   g.add(cylinder(0.44, 0.38, 0.12, BRICK_DARK, { y, segments: 8, ry: Math.PI / 8 }));
   y += 0.12;
-  g.add(cylinder(0.42, 0.42, 0.42, BRICK, { y, segments: 8, ry: Math.PI / 8 }));
+  g.add(cylinder(0.42, 0.42, 0.42, floodMat(0xa8523a, 0xffb060, 1.1, { roughness: 0.85, tex: 'brick' }), { y, segments: 8, ry: Math.PI / 8 }));
   for (let f = 0; f < 8; f++) {
     const a = (f * Math.PI) / 4;
-    g.add(box(0.12, 0.2, 0.02, windowMaterial, { x: Math.sin(a) * 0.4, y: y + 0.12, z: Math.cos(a) * 0.4, ry: a }));
+    g.add(box(0.17, 0.3, 0.03, lampMaterial, { x: Math.sin(a) * 0.405, y: y + 0.06, z: Math.cos(a) * 0.405, ry: a }));
   }
   y += 0.42;
   g.add(cylinder(0.52, 0.5, 0.07, BRICK_DARK, { y, segments: 8, ry: Math.PI / 8 }));
   g.add(cylinder(0.14, 0.16, 0.14, BRICK, { y: y + 0.07, segments: 8 }));
-  g.add(vietnamFlag({ y: y + 0.21, h: 1.4, s: 1.5 }));
+  g.add(sphere(0.1, lampMaterial, { y: y + 0.21 }));
+  g.add(vietnamFlag({ y: y + 0.3, h: 1.4, s: 1.5 }));
   return g;
 }
 
@@ -282,8 +283,8 @@ function flagTower(p: Place): THREE.Group {
 // walls, a lettered entablature on the +z face and a stepped flat roof.
 function mausoleum(p: Place): THREE.Group {
   const g = group(p);
-  const stone = [mat(0xb3b1aa), mat(0xa6a49e), mat(0x9a9893)];
-  const col = mat(0xc4c2bb, { roughness: 0.7 });
+  const stone = [floodMat(0xb3b1aa, 0xffd9a0, 0.2, { tex: 'stone' }), floodMat(0xa6a49e, 0xffd9a0, 0.2, { tex: "stone" }), floodMat(0x9a9893, 0xffd9a0, 0.2, { tex: "stone" })];
+  const col = floodMat(0xc4c2bb, 0xffe0b0, 0.3, { roughness: 0.7 });
   const tiers: [number, number, number][] = [[4.8, 4.6, 0.32], [4.2, 4.0, 0.32], [3.6, 3.4, 0.32]];
   let y = 0;
   tiers.forEach(([w, d, h], i) => {
@@ -293,7 +294,7 @@ function mausoleum(p: Place): THREE.Group {
   // Narrow side stair down the +x flank, near the back corner.
   for (let k = 0; k < 3; k++) g.add(box(0.2, 0.32 * (3 - k), 0.7, stone[k], { x: 2.5 + k * 0.2, z: -1.8 }));
   const hallH = 1.1;
-  g.add(box(2.7, hallH, 2.5, mat(0x7a3a30, { roughness: 0.8 }), { y }));
+  g.add(box(2.7, hallH, 2.5, floodMat(0x7a3a30, 0xffb878, 0.25, { roughness: 0.8, tex: 'plaster' }), { y }));
   for (let i = 0; i <= 8; i++) {
     const x = -1.4 + i * 0.35;
     g.add(box(0.14, hallH, 0.14, col, { x, y, z: 1.42 }));
@@ -304,6 +305,9 @@ function mausoleum(p: Place): THREE.Group {
     g.add(box(0.14, hallH, 0.14, col, { x: 1.4, y, z }));
     g.add(box(0.14, hallH, 0.14, col, { x: -1.4, y, z }));
   }
+  // Lit portico: ceiling light bars under the overhanging roof and glowing doorways between the columns.
+  for (const z of [1.36, 1.5]) g.add(box(2.5, 0.03, 0.05, lampMaterial, { y: y + hallH - 0.03, z }));
+  for (const x of [-0.7, 0, 0.7]) g.add(box(0.3, 0.7, 0.02, windowMaterial, { x, y: y + 0.05, z: 1.27 }));
   y += hallH;
   g.add(box(3.1, 0.24, 3.1, stone[0], { y }));
   g.add(box(1.5, 0.09, 0.02, mat(0x8a2f28), { y: y + 0.08, z: 1.56 }));
@@ -318,9 +322,9 @@ function mausoleum(p: Place): THREE.Group {
 // pediment, a grey slate roof with two domed corner turrets carrying spires, and a flag on the ridge.
 function operaHouse(p: Place): THREE.Group {
   const g = group(p);
-  const yellow = mat(0xf2d27a);
+  const yellow = mat(0xf2d27a, { tex: 'plaster' });
   const trim = mat(0xf6efd6);
-  const slate = mat(0x6f7880, { roughness: 0.6 });
+  const slate = mat(0x6f7880, { roughness: 0.6, tex: 'slate' });
   g.add(box(2.6, 0.1, 1.7, trim));
   g.add(box(2.6, 1.2, 1.6, yellow, { y: 0.1 }));
   g.add(box(2.7, 0.08, 1.7, trim, { y: 1.3 }));
@@ -347,7 +351,7 @@ function operaHouse(p: Place): THREE.Group {
   g.add(box(0.9, 0.08, 0.16, slate, { y: 1.8 }));
   for (const sx of [-1, 1]) {
     g.add(box(0.46, 0.28, 0.46, yellow, { x: sx * 1.02, y: 1.38, z: 0.5 }));
-    g.add(dome(0.27, slate, { x: sx * 1.02, y: 1.66, z: 0.5, squash: 1.35, segments: 8 }));
+    g.add(dome(0.27, mat(0x6f7880, { roughness: 0.6 }), { x: sx * 1.02, y: 1.66, z: 0.5, squash: 1.35, segments: 8 }));
     g.add(cylinder(0.005, 0.025, 0.28, M.dark, { x: sx * 1.02, y: 2.02, z: 0.5, segments: 4 }));
   }
   g.add(vietnamFlag({ y: 1.86, h: 0.75, s: 0.85 }));

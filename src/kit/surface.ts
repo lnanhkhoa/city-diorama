@@ -9,6 +9,18 @@ import type { Surface } from '../weather/surface';
  */
 export type SurfaceRole = 'ground' | 'road' | 'none';
 
+/**
+ * Procedural surface detail painted by the shader from world position: no
+ * image, no UVs, no extra draw call (see `mat(color, { tex })`). It only
+ * modulates the base colour, lightly, and fades out where a cell shrinks to a
+ * couple of pixels, so a distant city still reads as flat colour.
+ * Walls: `brick`, `stone` (ashlar blocks), `plaster`, `concrete` (panels),
+ * `glass` (curtain-wall mullions and panes). Roofs, with courses following
+ * each face's slope: `tile`, `slate`, `seam` (standing-seam metal). Ground:
+ * `pavers`, `cobble`, `plank`, `asphalt`, `grass`, `sand`.
+ */
+export type Tex = 'brick' | 'stone' | 'plaster' | 'concrete' | 'glass' | 'tile' | 'slate' | 'seam' | 'pavers' | 'cobble' | 'plank' | 'asphalt' | 'grass' | 'sand';
+
 /** Weather on every patched material, each 0..1; eased by `updateSurface`. Shared by reference, so no recompiles. */
 export const surfaceUniforms = { uSnow: { value: 0 }, uWet: { value: 0 }, uIce: { value: 0 } };
 
@@ -64,13 +76,77 @@ float surfNoise(vec2 x) {
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(surfHash(i), surfHash(i + vec2(1.0, 0.0)), u.x), mix(surfHash(i + vec2(0.0, 1.0)), surfHash(i + vec2(1.0)), u.x), u.y);
 }
+// Joint line of half-width w around every integer of x; f is x's screen-space footprint, for antialiasing.
+float texJoint(float x, float f, float w) { return 1.0 - smoothstep(w, w + f + 0.0001, 0.5 - abs(fract(x) - 0.5)); }
+// 1 while a cell spans several pixels, 0 once it is down to about two.
+float texFade(vec2 f) { return 1.0 - smoothstep(0.2, 0.55, max(f.x, f.y)); }
 `;
 
-// Runs after the normal is final and before lighting reads albedo, roughness and metalness.
-const surfaceBody = (role: Exclude<SurfaceRole, 'none'>) => `
-float surfPuddle = 0.0;
+// Each body sets texMul from: tw (wall coordinates: along the wall, up), tr (roof coordinates: along the eave, down the
+// slope), tg (ground: world xz), tuv (tw on walls, tg on flat tops) and tn (the face's world normal). Sizes are world units
+// (1 unit is about 8 m), stylised far larger than life so that they read at diorama scale.
+const cells = (uv: string, w: number, h: number, stagger: boolean, tone: number, jx: number, jy: number, dark: number) => `
+  vec2 q = ${uv} / vec2(${w.toFixed(3)}, ${h.toFixed(3)});
+  vec2 qf = fwidth(q);
+  ${stagger ? 'q.x += 0.5 * mod(floor(q.y), 2.0);' : ''}
+  float j = max(texJoint(q.x, qf.x, ${jx.toFixed(3)}), texJoint(q.y, qf.y, ${jy.toFixed(3)}));
+  texMul = 1.0 + texFade(qf) * ((surfHash(floor(q)) - 0.5) * ${tone.toFixed(3)} - ${dark.toFixed(3)} * j);`;
+
+const TEX_BODY: Record<Tex, string> = {
+  brick: cells('tuv', 0.24, 0.1, true, 0.14, 0.04, 0.08, 0.13),
+  stone: cells('tuv', 0.44, 0.2, true, 0.08, 0.02, 0.04, 0.11),
+  concrete: `${cells('tuv', 0.8, 0.45, false, 0.04, 0.01, 0.016, 0.09)}
+  texMul += (surfNoise(tuv * 3.0) - 0.5) * 0.05;`,
+  plaster: `
+  texMul = 1.0 + (surfNoise(tuv * vec2(2.2, 1.3)) - 0.5) * 0.07 + (surfNoise(tuv * vec2(7.0, 0.9) + 3.7) - 0.5) * 0.05;`,
+  glass: `
+  if (abs(tn.y) < 0.9) {${cells('tw', 0.2, 0.18, false, 0.1, 0.035, 0.04, 0.16)}
+  }`,
+  tile: cells('tr', 0.11, 0.13, true, 0.11, 0.06, 0.1, 0.15),
+  slate: cells('tr', 0.15, 0.1, true, 0.13, 0.035, 0.07, 0.12),
+  seam: `
+  float q = tr.x / 0.13;
+  float qf = fwidth(q);
+  texMul = 1.0 + texFade(vec2(qf)) * (0.05 * (surfHash(vec2(floor(q), 3.0)) - 0.5) - 0.14 * texJoint(q, qf, 0.06));`,
+  pavers: cells('tuv', 0.3, 0.3, false, 0.07, 0.022, 0.022, 0.1),
+  cobble: cells('tuv', 0.14, 0.11, true, 0.14, 0.07, 0.09, 0.13),
+  plank: cells('tuv', 0.8, 0.09, true, 0.11, 0.006, 0.06, 0.13),
+  asphalt: `
+  vec2 q = tg * 24.0;
+  texMul = 1.0 + (surfNoise(tg * 2.6) - 0.5) * 0.06 + texFade(fwidth(q)) * (surfNoise(q) - 0.5) * 0.1;`,
+  grass: `
+  vec2 q = tg * vec2(20.0, 28.0);
+  texMul = 1.0 + (surfNoise(tg * 4.5) - 0.5) * 0.13 + texFade(fwidth(q)) * (surfNoise(q) - 0.5) * 0.12;`,
+  sand: `
+  float q = dot(tg, vec2(0.8, 0.6)) * 5.0 + surfNoise(tg * 1.7) * 2.2;
+  texMul = 1.0 + (surfNoise(tg * 2.1 + 5.1) - 0.5) * 0.06 + texFade(vec2(fwidth(q))) * 0.035 * sin(q * 6.2832);`,
+};
+
+const texBody = (tex: Tex | undefined) =>
+  tex === undefined
+    ? ''
+    : `
 {
-  float surfUp = transformDirectionByInverseViewMatrix(normal, viewMatrix).y;
+  vec3 p = vSurfWorld;
+  // The face's own normal, not the interpolated one: smooth-shaded roofs and drums would bend the courses.
+  vec3 tn = normalize(cross(dFdx(p), dFdy(p)));
+  vec2 tg = p.xz;
+  vec2 tw = abs(tn.x) > abs(tn.z) ? p.zy : p.xy;
+  vec2 tuv = abs(tn.y) > 0.9 ? tg : tw;
+  // Roofs: courses run across each face's own slope, at their true length along it.
+  float sl = length(tn.xz);
+  vec2 sd = tn.xz / max(sl, 0.0001);
+  vec2 tr = sl < 0.08 ? tg : abs(tn.y) < 0.3 ? tw : vec2(dot(tg, vec2(-sd.y, sd.x)), dot(tg, sd) / abs(tn.y));
+  float texMul = 1.0;${TEX_BODY[tex]}
+  diffuseColor.rgb *= texMul;
+}`;
+
+// Runs after the normal is final and before lighting reads albedo, roughness and metalness.
+const surfaceBody = (role: Exclude<SurfaceRole, 'none'>, tex?: Tex) => `
+float surfPuddle = 0.0;
+vec3 surfNw = transformDirectionByInverseViewMatrix(normal, viewMatrix);${texBody(tex)}
+{
+  float surfUp = surfNw.y;
   vec2 sp = vSurfWorld.xz;
   // Rain: darker, glossier everywhere; puddles (a noise mask) on flat ground go mirror-smooth.
   surfPuddle = uWet * smoothstep(0.86, 0.97, surfUp) * smoothstep(0.5, 0.66, surfNoise(sp * 0.9 + 7.3));
@@ -104,14 +180,15 @@ const SHEEN_BODY = `
 /**
  * Patch a standard material so it shows `surfaceUniforms`. Chains any existing
  * `onBeforeCompile` and keys the program by role, so all materials of a role
- * share one program. Idempotent; `none` leaves the material alone.
+ * share one program. `tex` adds procedural detail under the weather layer.
+ * Idempotent; `none` leaves the material alone (and ignores `tex`).
  */
-export function patchSurface(m: THREE.MeshStandardMaterial, role: SurfaceRole): void {
+export function patchSurface(m: THREE.MeshStandardMaterial, role: SurfaceRole, tex?: Tex): void {
   if (role === 'none' || m.userData.surface) return;
   m.userData.surface = role;
   const prevCompile = m.onBeforeCompile;
   const prevKey = Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey : () => prevCompile.toString();
-  const body = surfaceBody(role);
+  const body = surfaceBody(role, tex);
   m.onBeforeCompile = (shader, renderer) => {
     prevCompile.call(m, shader, renderer);
     shader.uniforms.uSnow = surfaceUniforms.uSnow;
@@ -134,5 +211,5 @@ vSurfWorld = (modelMatrix * surfP).xyz;`,
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>${body}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>${SHEEN_BODY}`);
   };
-  m.customProgramCacheKey = () => `${prevKey.call(m)}|kit-surface-${role}`;
+  m.customProgramCacheKey = () => `${prevKey.call(m)}|kit-surface-${role}-${tex ?? ''}`;
 }

@@ -8,7 +8,7 @@ import type { CityScene } from '../types';
 // Landmarks are floodlit at night (plain by day), as on the real monuments; the tower glows amber.
 const IRON = floodMat(0x8b6b4b, 0xffb35c, 0.3, { roughness: 0.6 });
 const IRONWORK = mat(0x24282d, { roughness: 0.5, metalness: 0.5 });
-const ZINC = mat(0x6d7a86, { roughness: 0.55, metalness: 0.25 });
+const ZINC = mat(0x6d7a86, { roughness: 0.55, metalness: 0.25, tex: 'seam' });
 const ZINC_DARK = mat(0x56616b, { roughness: 0.55, metalness: 0.25 });
 const CAFE_RED = 0xb3372f;
 const CAFE_GREEN = 0x2f6b4a;
@@ -17,9 +17,9 @@ const UMBRELLAS = [0xc8433a, 0x2f343b, 0x3d6fb6, 0xe0b43a];
 // Winter coats: charcoal, trench beige, navy, burgundy, camel, cream, olive.
 const COATS = [0x2b2f3a, 0xb8a98a, 0x24406b, 0x7a2e2e, 0xc08a4e, 0xd9d4c7, 0x5f6b4e];
 // Rain-slick ground, as in the poster: low roughness picks up the sky environment.
-const WET_COBBLE = mat(0x8d9199, { roughness: 0.4, metalness: 0.15 });
-const WET_ROAD = mat(0x6c7179, { roughness: 0.35, metalness: 0.2, surface: 'road' });
-const WET_PAVING = mat(0xc4c3bf, { roughness: 0.4, metalness: 0.1 });
+const WET_COBBLE = mat(0x8d9199, { roughness: 0.4, metalness: 0.15, tex: 'cobble' });
+const WET_ROAD = mat(0x6c7179, { roughness: 0.35, metalness: 0.2, surface: 'road', tex: 'asphalt' });
+const WET_PAVING = mat(0xc4c3bf, { roughness: 0.4, metalness: 0.1, tex: 'pavers' });
 const PUDDLE = waterMat(0x8fb7cf);
 const DOME_SLATE = mat(0x4f5b69, { roughness: 0.6, flat: true });
 const STAIR = mat(0xa9a59d);
@@ -163,7 +163,7 @@ function dormers(g: THREE.Group, len: number, baseY: number, rh: number, inset: 
 
 function louvre(): THREE.Group {
   const g = group();
-  const wall = floodMat(0xe8dcc3, 0xffd28a, 0.3);
+  const wall = floodMat(0xe8dcc3, 0xffd28a, 0.3, { tex: 'stone' });
   const wing = (w: number, d: number, x: number, z: number) =>
     building({ w, d, h: 2.2, x, z, wall, roof: 'mansard', roofMat: M.slate, roofH: 0.7 });
   g.add(wing(8.6, 1.5, -5.2, -8.6));
@@ -231,7 +231,7 @@ function lancet(w: number, sh: number): [number, number][] {
 function notreDame(p: Place): THREE.Group {
   const g = group(p);
   const glowStone = (hex: number) => floodMat(hex, 0xffc277, 0.35);
-  const stone = glowStone(0xd8c9a8);
+  const stone = floodMat(0xd8c9a8, 0xffc277, 0.35, { tex: 'stone' });
   const stoneDark = glowStone(0xc4b48f);
   const carved = glowStone(0xb7a780);
   const lead = mat(0x8c969c, { roughness: 0.5, metalness: 0.3 });
@@ -366,9 +366,10 @@ function notreDame(p: Place): THREE.Group {
 
 function sacreCoeur(p: Place): THREE.Group {
   const g = group(p);
+  const wall = floodMat(0xf3efe7, 0xffe2b0, 0.4, { roughness: 0.5, tex: 'stone' });
   const white = floodMat(0xf3efe7, 0xffe2b0, 0.4, { roughness: 0.5 });
   // Montmartre hill: three terraces with a central lawn between paired side stairs, outer lawns beyond them.
-  const hill = mat(0xd7d2c8);
+  const hill = mat(0xd7d2c8, { tex: 'stone' });
   // The basilica sits on the top terrace.
   g.add(box(4.4, 0.9, 4.4, hill, { z: -0.3 }));
   g.add(box(4.8, 0.6, 4.85, hill, { z: -0.075 }));
@@ -389,32 +390,32 @@ function sacreCoeur(p: Place): THREE.Group {
     g.add(box(0.05, 0.12, 4.2, white, { x: s * 2.17, y: 0.9, z: -0.3 }));
   }
   const b = group({ y: 0.9, z: -0.4 });
-  b.add(box(2.6, 1.6, 2.4, white));
+  b.add(box(2.6, 1.6, 2.4, wall));
   // Portico: three round arches over a dark loggia, under a cornice.
-  b.add(box(1.4, 1.0, 0.4, white, { z: 1.35 }));
+  b.add(box(1.4, 1.0, 0.4, wall, { z: 1.35 }));
   b.add(box(1.3, 0.62, 0.02, M.dark, { z: 1.56 }));
   const porch = [-0.45, 0, 0.45].map((x) => archHole(x, 0.32, 0.45, 8));
   b.add(profile([[-0.7, 0], [0.7, 0], [0.7, 1.0], [-0.7, 1.0]], 0.18, white, { z: 1.66, holes: porch }));
-  b.add(box(1.5, 0.06, 0.66, white, { y: 1.0, z: 1.45 }));
+  b.add(box(1.5, 0.06, 0.66, wall, { y: 1.0, z: 1.45 }));
   // Central drum and tall dome.
-  b.add(cylinder(0.75, 0.75, 1.1, white, { y: 1.6 }));
+  b.add(cylinder(0.75, 0.75, 1.1, wall, { y: 1.6 }));
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
     b.add(box(0.09, 0.34, 0.03, M.dark, { x: Math.sin(a) * 0.76, y: 1.95, z: Math.cos(a) * 0.76, ry: a }));
   }
   b.add(cylinder(0.82, 0.82, 0.06, white, { y: 2.64 }));
   b.add(dome(0.78, white, { y: 2.7, squash: 1.45 }));
-  b.add(cylinder(0.14, 0.16, 0.45, white, { y: 3.8, segments: 10 }));
+  b.add(cylinder(0.14, 0.16, 0.45, wall, { y: 3.8, segments: 10 }));
   b.add(dome(0.16, white, { y: 4.25, squash: 1.6, segments: 10 }));
   b.add(cone(0.035, 0.22, white, { y: 4.49, segments: 6 }));
   // Four smaller domes.
   for (const [x, z] of [[-1.0, 0.9], [1.0, 0.9], [-1.0, -0.9], [1.0, -0.9]] as const) {
-    b.add(cylinder(0.3, 0.3, 0.5, white, { x, y: 1.6, z, segments: 14 }));
+    b.add(cylinder(0.3, 0.3, 0.5, wall, { x, y: 1.6, z, segments: 14 }));
     b.add(dome(0.32, white, { x, y: 2.1, z, squash: 1.4, segments: 14 }));
     b.add(cone(0.05, 0.22, white, { x, y: 2.53, z, segments: 6 }));
   }
   // Bell tower behind.
-  b.add(box(0.7, 2.8, 0.7, white, { z: -1.6 }));
+  b.add(box(0.7, 2.8, 0.7, wall, { z: -1.6 }));
   b.add(dome(0.38, white, { y: 2.8, z: -1.6, squash: 1.4, segments: 12 }));
   g.add(b);
   return g;
@@ -422,7 +423,7 @@ function sacreCoeur(p: Place): THREE.Group {
 
 function arcDeTriomphe(p: Place): THREE.Group {
   const g = group(p);
-  const stone = floodMat(0xe3d6bb, 0xffc277, 0.4);
+  const stone = floodMat(0xe3d6bb, 0xffc277, 0.4, { tex: 'stone' });
   const band = floodMat(0xd2c3a3, 0xffc277, 0.4);
   const w = 2.6;
   const d = 1.4;
@@ -541,7 +542,7 @@ function haussmann(x: number, z: number, w: number, d: number, h: number, ry: nu
     dormers(side, d, h, rh, inset);
     g.add(side);
   }
-  const brick = mat(0xa0634a);
+  const brick = mat(0xa0634a, { tex: 'brick' });
   const top = h + rh;
   for (const s of [-1, 1]) {
     const sx = s * (W / 2 - inset - 0.12);

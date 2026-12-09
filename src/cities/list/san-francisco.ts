@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  Animator, M, beam, box, building, car, cone, createBase, crosswalk, cylinder, dome, floodMat, gableRoof, group, lamp, lampMaterial, lathe, mat,
+  Animator, M, beam, bench, box, building, car, cone, createBase, crosswalk, cylinder, dome, floodMat, gableRoof, group, lamp, lampMaterial, lathe, mat,
   mergeStatic, patch, person, prism, profile, rng, road, row, scatter, tower, tree, tube, waterMat, windowMaterial, boat, type Place,
 } from '../../kit';
 import type { CityScene } from '../types';
@@ -8,9 +8,9 @@ import type { CityScene } from '../types';
 const ORANGE = mat(0xc0362c, { roughness: 0.5 });
 const ORANGE_DARK = mat(0x9c2a22, { roughness: 0.5 });
 const ROCK = mat(0x9a9082, { roughness: 0.95, flat: true });
-const HEADLAND = mat(0x9fae6a, { roughness: 0.95 });
-const LAND = mat(0xbab7b0);
-const CONCRETE_W = mat(0xece9e2);
+const HEADLAND = mat(0x9fae6a, { roughness: 0.95, tex: 'grass' });
+const LAND = mat(0xbab7b0, { tex: 'pavers' });
+const CONCRETE_W = mat(0xece9e2, { tex: 'concrete' });
 const PASTEL = [0xe9c6b8, 0x9fc3d6, 0xf1dd9a, 0xc9d8b6, 0xd8b7d4, 0xf3e7d0];
 // Floodlit at night like the real bridge towers; the cables and deck keep the plain orange.
 const ORANGE_LIT = floodMat(0xc0362c, 0xff7a3c, 0.55, { roughness: 0.5 });
@@ -117,8 +117,8 @@ function goldenGateBridge(anim: Animator): THREE.Group {
 
 function alcatraz(p: Place): THREE.Group {
   const g = group(p);
-  const concrete = floodMat(0xd9d2c2, 0xffd9a0, 0.35);
-  const roofC = mat(0x8c8a84, { roughness: 0.8 });
+  const concrete = floodMat(0xd9d2c2, 0xffd9a0, 0.35, { tex: 'concrete' });
+  const roofC = mat(0x8c8a84, { roughness: 0.8, tex: 'slate' });
   // Rocky island: stacked cliff tiers, squashed along z so the enlarged rock stays inside the bay.
   const tiers = [[1.15, 1.4, 0.3, 0, ROCK], [1.0, 1.15, 0.2, 0.3, ROCK], [0.9, 1.0, 0.06, 0.5, mat(0x8fa070, { roughness: 1 })]] as const;
   for (const [rTop, rBot, h, y, m] of tiers) {
@@ -133,7 +133,7 @@ function alcatraz(p: Place): THREE.Group {
   ch.add(building({ w: 1.7, d: 0.55, h: 0.55, wall: concrete, trim: M.white, roof: 'gable', roofMat: roofC, roofH: 0.16, windows: 'grid', floorH: 0.2, plain: true }));
   ch.add(box(1.74, 0.04, 0.59, M.white, { y: 0.28 }));
   g.add(ch);
-  g.add(building({ w: 0.6, d: 0.45, h: 0.4, x: -0.5, y: 0.56, z: -0.6, wall: mat(0xcfc3ac), roof: 'flat', windows: 'grid', floorH: 0.2, plain: true }));
+  g.add(building({ w: 0.6, d: 0.45, h: 0.4, x: -0.5, y: 0.56, z: -0.6, wall: mat(0xcfc3ac, { tex: 'plaster' }), roof: 'flat', windows: 'grid', floorH: 0.2, plain: true }));
   // Guard tower at the corner.
   g.add(cylinder(0.05, 0.05, 0.3, concrete, { x: 0.75, y: 0.56, z: -0.45, segments: 8 }));
   g.add(cylinder(0.08, 0.08, 0.08, M.dark, { x: 0.75, y: 0.86, z: -0.45, segments: 8 }));
@@ -189,7 +189,7 @@ function transamerica(p: Place): THREE.Group {
 /** Ferry Building: long arcaded hall on the quay with the clock tower rising from its centre. */
 function ferryBuilding(p: Place): THREE.Group {
   const g = group(p);
-  const stone = floodMat(0xe4d9c0, 0xffd6a0, 0.35, { roughness: 0.7 });
+  const stone = floodMat(0xe4d9c0, 0xffd6a0, 0.35, { roughness: 0.7, tex: 'stone' });
   g.add(box(3.6, 0.16, 1.0, M.concrete));
   g.add(box(3.2, 0.5, 0.7, stone, { y: 0.16, z: -0.05 }));
   g.add(box(3.26, 0.05, 0.76, M.white, { y: 0.66, z: -0.05 }));
@@ -214,8 +214,8 @@ function ferryBuilding(p: Place): THREE.Group {
 /** Wooden pier running along +z from its origin, with a shed and a lamp at the end. */
 function pier(x: number, len: number): THREE.Group {
   const g = group({ x, z: 4.3 + len / 2 });
-  g.add(box(0.7, 0.07, len, M.wood, { y: 0.1 }));
-  g.add(building({ w: 0.5, d: len * 0.5, h: 0.28, y: 0.17, wall: mat(0xcfc3ac), roof: 'gable', roofMat: ROOF_V, roofH: 0.12, plain: true }));
+  g.add(box(0.7, 0.07, len, mat(0x8a6a48, { tex: 'plank' }), { y: 0.1 }));
+  g.add(building({ w: 0.5, d: len * 0.5, h: 0.28, y: 0.17, wall: mat(0xcfc3ac, { tex: 'plaster' }), roof: 'gable', roofMat: ROOF_V, roofH: 0.12, plain: true }));
   g.add(lamp({ z: len / 2 - 0.1, y: 0.17 }));
   return g;
 }
@@ -246,7 +246,7 @@ function salesforceTower(p: Place): THREE.Group {
 
 function coitTower(p: Place): THREE.Group {
   const g = group(p);
-  const stone = floodMat(0xf1ede4, 0xffe2b0, 0.5, { roughness: 0.7 });
+  const stone = floodMat(0xf1ede4, 0xffe2b0, 0.5, { roughness: 0.7, tex: 'concrete' });
   g.add(cylinder(0.3, 0.3, 0.08, stone, { segments: 12 }));
   g.add(cylinder(0.2, 0.24, 1.55, stone, { y: 0.08, segments: 10 }));
   // Fluting.
@@ -266,7 +266,7 @@ function coitTower(p: Place): THREE.Group {
 }
 
 const TRIMS = [0xf6f1e6, 0x6f5a86, 0xfff6dc, 0x9a3b34, 0xf6f1e6, 0x3f6f8a];
-const ROOF_V = mat(0x7d6354, { roughness: 0.7 });
+const ROOF_V = mat(0x7d6354, { roughness: 0.7, tex: 'slate' });
 const DOOR_V = mat(0x6b3a30);
 
 /** Painted Lady: steep front gable with bargeboards, three-sided bay window, porch with steps. */
@@ -276,7 +276,7 @@ function victorian(x: number, z: number, color: number, trimColor: number): THRE
   const d = 1.2;
   const h = 1.35;
   const rh = 0.78;
-  const wall = mat(color);
+  const wall = mat(color, { tex: 'plank' });
   const trim = mat(trimColor);
   const zf = d / 2;
   g.add(building({ w, d, h, wall, trim, roof: 'flat', windows: 'none', plain: true }));
@@ -400,14 +400,14 @@ export default function build(): CityScene {
     [-2.8, -3.2, 1.3, 1.3, [2.6, 1.0], 0xd9d4ca], [-2.0, -9.0, 1.1, 1.0, [4.2, 1.2], 0xcbd4dc], [-3.4, -9.0, 1.2, 1.0, [3.6], 0xd5cfc3],
     [-8.2, -0.6, 1.4, 1.2, [2.4], 0xd6cdbd], [-5.6, 0.2, 1.8, 1.4, [2.0], 0xc7cfd7], [-3.2, 0.4, 1.3, 1.3, [1.8], 0xdcd2c0]].forEach(([x, z, w, d, s, c], i) =>
     root.add(downtownTower(x as number, z as number, w as number, d as number, s as number[], c as number, i)));
-  root.add(building({ w: 1.5, d: 1.2, h: 1.4, x: -8.2, z: 1.8, wall: mat(0xe3c9b0), trim: M.white, roof: 'flat', shop: 0xc8433a }));
-  root.add(building({ w: 1.3, d: 1.2, h: 1.2, x: -5.8, z: 2.1, wall: mat(0xbfd0d8), trim: M.white, roof: 'gable', roofH: 0.35, shop: 0x3d6fb6 }));
+  root.add(building({ w: 1.5, d: 1.2, h: 1.4, x: -8.2, z: 1.8, wall: mat(0xe3c9b0, { tex: 'plaster' }), trim: M.white, roof: 'flat', shop: 0xc8433a }));
+  root.add(building({ w: 1.3, d: 1.2, h: 1.2, x: -5.8, z: 2.1, wall: mat(0xbfd0d8, { tex: 'plaster' }), trim: M.white, roof: 'gable', roofMat: mat(0x8a6a58, { tex: 'tile' }), roofH: 0.35, shop: 0x3d6fb6 }));
   root.add(crosswalk(-0.6, 3.4, 0.9, { ry: Math.PI / 2 }));
   root.add(crosswalk(-4.4, 3.4, 0.9, { ry: Math.PI / 2 }));
-  root.add(patch(19.0, 0.18, mat(0xe9d3a3), { z: 4.45, h: 0.12 }));
+  root.add(patch(19.0, 0.18, mat(0xe9d3a3, { tex: 'pavers' }), { z: 4.45, h: 0.12 }));
 
   // Streets.
-  const asphalt = mat(0x59606a, { roughness: 0.95, surface: 'road' });
+  const asphalt = mat(0x59606a, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
   root.add(road(-9.5, 3.4, 9.5, 3.4, 0.9, { material: asphalt }));
   root.add(road(-0.6, -9.5, -0.6, 3.0, 0.9, { material: asphalt }));
   root.add(road(-9.5, -1.8, -0.6, -1.8, 0.8, { material: asphalt }));
@@ -424,7 +424,7 @@ export default function build(): CityScene {
   const theta = Math.atan(k);
   const slopeLen = Math.hypot(Z0 - Z1, rise);
   const yAt = (z: number) => (Z0 - z) * k;
-  root.add(profile([[-Z0, 0], [-Z1, 0], [-Z1, rise]], 1.1, mat(0xa69f94), { x: SX, ry: Math.PI / 2 }));
+  root.add(profile([[-Z0, 0], [-Z1, 0], [-Z1, rise]], 1.1, mat(0xa69f94, { tex: 'stone' }), { x: SX, ry: Math.PI / 2 }));
   const st = group({ x: SX, y: yAt((Z0 + Z1) / 2) + 0.01, z: (Z0 + Z1) / 2 });
   st.rotation.x = theta;
   st.add(box(0.9, 0.05, slopeLen, asphalt));
@@ -438,20 +438,54 @@ export default function build(): CityScene {
       const y = yAt(z) + 0.05;
       const grp = group({ x, y: 0, z });
       // Retaining wall / garage podium stepping with the slope; gable ends face the street.
-      grp.add(box(1.1, y, 0.95, mat(0xa69f94)));
+      grp.add(box(1.1, y, 0.95, mat(0xa69f94, { tex: 'stone' })));
       grp.add(box(0.3, 0.2, 0.02, M.dark, { y: y - 0.2 < 0 ? 0 : y - 0.2, z: 0.48, x: -0.3 }));
-      grp.add(building({ w: 1.1, d: 0.9, h: 0.95, y, wall: mat(wallc), trim: M.white, roof: 'gable', roofMat: mat(0x8a6a58), roofH: 0.5, windows: 'grid', floorH: 0.42, shop: i % 2 ? 0xc8433a : 0x3d6fb6 }));
+      grp.add(building({ w: 1.1, d: 0.9, h: 0.95, y, wall: mat(wallc, { tex: 'plaster' }), trim: M.white, roof: 'gable', roofMat: mat(0x8a6a58, { tex: 'tile' }), roofH: 0.5, windows: 'grid', floorH: 0.42, shop: i % 2 ? 0xc8433a : 0x3d6fb6 }));
       root.add(grp);
     }
   });
-  // Crest plaza closing the steep street: stone terrace with a lawn, trees and a lamp.
+  // Crest park closing the steep street: three garden terraces step down behind it (stone retaining walls, coping,
+  // hedges, a central stair), so the street ends at a hill park instead of a bare block.
   const PZ = Z1 - 0.6;
-  root.add(box(1.8, rise + 0.05, 1.2, mat(0xa69f94), { x: SX, z: PZ }));
-  root.add(box(1.6, 0.05, 1.0, M.pavement, { x: SX, y: rise + 0.05, z: PZ }));
-  root.add(box(0.9, 0.03, 0.6, M.grass, { x: SX, y: rise + 0.1, z: PZ - 0.1 }));
-  root.add(tree({ x: SX - 0.4, z: PZ - 0.15, y: rise + 0.13, s: 0.5, kind: 'round' }));
-  root.add(tree({ x: SX + 0.4, z: PZ - 0.15, y: rise + 0.13, s: 0.5, kind: 'cone' }));
-  root.add(lamp({ x: SX, z: PZ + 0.4, y: rise + 0.1 }));
+  const wallStone = mat(0xa69f94, { tex: 'stone' });
+  const wallWarm = mat(0xb4a891, { tex: 'stone' });
+  const hedge = mat(0x4f7a3e, { roughness: 1 });
+  const terrace: [number, number, number, number, number, THREE.Material][] = [
+    // width, z centre, depth, wall top, tier index, wall material
+    [2.0, PZ + 0.2, 0.8, rise + 0.05, 0, wallStone],
+    [1.7, PZ - 0.6, 0.8, 0.75, 1, wallWarm],
+    [1.4, PZ - 1.35, 0.7, 0.38, 2, wallStone],
+  ];
+  for (const [w, zc, d, top, i, wm] of terrace) {
+    root.add(box(w, top, d, wm, { x: SX, z: zc }));
+    root.add(box(w + 0.06, 0.04, d + 0.06, M.pavement, { x: SX, z: zc, y: top }));
+    // Pilasters on the side and back faces.
+    for (let s = -w / 2 + 0.15; s <= w / 2 - 0.1; s += 0.5) root.add(box(0.1, top * 0.9, 0.05, wm, { x: SX + s, z: zc - d / 2 - 0.03 }));
+    for (const sx of [-1, 1]) root.add(box(0.05, top * 0.9, 0.1, wm, { x: SX + sx * (w / 2 + 0.03), z: zc - d / 2 + 0.15 }));
+    if (i === 0) {
+      root.add(box(w - 0.2, 0.01, d - 0.1, M.pavement, { x: SX, z: zc, y: top + 0.04 }));
+    } else {
+      root.add(box(w - 0.2, 0.03, d - 0.12, M.grass, { x: SX, z: zc, y: top + 0.04 }));
+      // Central path with a low hedge on each side.
+      root.add(box(0.36, 0.01, d - 0.12, M.pavement, { x: SX, z: zc, y: top + 0.07 }));
+      for (const sx of [-1, 1]) root.add(box(0.28, 0.1, d - 0.3, hedge, { x: SX + sx * 0.42, z: zc, y: top + 0.07 }));
+    }
+  }
+  // Stairs down the central axis: two solid steps on each lower tier.
+  for (const [zFront, hi, lo] of [[-4.33, rise + 0.1, 0.82], [-5.07, 0.83, 0.42]] as const) {
+    for (let i = 0; i < 2; i++) {
+      const sh = hi - ((hi - lo) * (i + 1)) / 3;
+      root.add(box(0.36, sh, 0.12, M.pavement, { x: SX, z: zFront - i * 0.12 }));
+    }
+  }
+  root.add(lamp({ x: SX - 0.75, z: PZ + 0.45, y: rise + 0.1 }));
+  root.add(lamp({ x: SX + 0.75, z: PZ + 0.45, y: rise + 0.1 }));
+  root.add(bench({ x: SX - 0.5, z: PZ + 0.2, y: rise + 0.1, ry: 0 }));
+  root.add(bench({ x: SX + 0.5, z: PZ + 0.2, y: rise + 0.1, ry: 0 }));
+  root.add(tree({ x: SX - 0.68, z: PZ - 0.6, y: 0.82, s: 0.45, kind: 'cone' }));
+  root.add(tree({ x: SX + 0.68, z: PZ - 0.6, y: 0.82, s: 0.45, kind: 'cone' }));
+  root.add(tree({ x: SX - 0.45, z: PZ - 1.35, y: 0.45, s: 0.5, kind: 'round' }));
+  root.add(tree({ x: SX + 0.45, z: PZ - 1.35, y: 0.45, s: 0.5, kind: 'round' }));
   // Cable car travelling up and down the slope.
   const cc = group();
   const inner = cableCar();
@@ -474,8 +508,8 @@ export default function build(): CityScene {
   // Telegraph Hill: three cliff terraces with grass ledges, a ring road and a stone stair, topped by Coit Tower.
   const HX = 7.4;
   const HZ = -0.2;
-  const hillGrass = mat(0x82a85a, { roughness: 1, flat: true });
-  const ledge = mat(0x93b86a, { roughness: 1 });
+  const hillGrass = mat(0x82a85a, { roughness: 1, flat: true, tex: 'grass' });
+  const ledge = mat(0x93b86a, { roughness: 1, tex: 'grass' });
   const terraces = [[1.85, 2.1, 0, ROCK], [1.45, 1.7, 0.5, hillGrass], [1.1, 1.3, 1.0, ROCK]] as const;
   for (const [rTop, rBot, y, m] of terraces) {
     root.add(cylinder(rTop, rBot, 0.5, m, { x: HX, z: HZ, y, segments: 14 }));
@@ -505,8 +539,8 @@ export default function build(): CityScene {
 
   // Alamo Square and the Painted Ladies.
   root.add(patch(5.4, 3.0, M.grass, { x: 6.2, z: -4.7, h: 0.08 }));
-  root.add(patch(5.4, 0.18, mat(0xd8d2c4), { x: 6.2, z: -4.7, h: 0.1 }));
-  root.add(patch(0.18, 3.0, mat(0xd8d2c4), { x: 6.2, z: -4.7, h: 0.1 }));
+  root.add(patch(5.4, 0.18, mat(0xd8d2c4, { tex: 'pavers' }), { x: 6.2, z: -4.7, h: 0.1 }));
+  root.add(patch(0.18, 3.0, mat(0xd8d2c4, { tex: 'pavers' }), { x: 6.2, z: -4.7, h: 0.1 }));
   root.add(row(3.9, -3.5, 8.5, -3.5, 5, (x, z) => tree({ x, z, y: 0.08, s: 0.75, kind: 'round' })));
   root.add(row(3.9, -5.9, 8.5, -5.9, 5, (x, z) => tree({ x, z, y: 0.08, s: 0.7, kind: 'cone' })));
   // Alamo Square: picnickers keep off the tree rows (z -3.5 / -5.9, x 3.9..8.5) and stand on the 0.08 lawn.

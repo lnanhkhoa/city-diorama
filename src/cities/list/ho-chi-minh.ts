@@ -28,27 +28,27 @@ type PackKind = 'car' | 'taxi' | 'bikes';
 
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
 
-const ASPHALT = mat(0x8e8a89, { roughness: 0.95, surface: 'road' });
-const PLAZA = mat(0xe3ddcf);
+const ASPHALT = mat(0x8e8a89, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
+const PLAZA = mat(0xe3ddcf, { tex: 'pavers' });
 const CURB = mat(0xf2efe7);
-const LAWN = mat(0x9cc35b);
+const LAWN = mat(0x9cc35b, { tex: 'grass' });
 const HEDGE = mat(0x4f8a3e, { flat: true });
-const EMBANK = mat(0xb7b0a2, { roughness: 0.9 });
+const EMBANK = mat(0xb7b0a2, { roughness: 0.9, tex: 'stone' });
 const RIVER = waterMat(0x3f9aa5);
 const POOL = waterMat(0x7cc3dc);
-const TILE_RED = mat(0xc9553b, { roughness: 0.8 });
-const TILE_ORANGE = mat(0xd9783e, { roughness: 0.8 });
-const CREAM = mat(0xf3e8cc);
+const TILE_RED = mat(0xc9553b, { roughness: 0.8, tex: 'tile' });
+const TILE_ORANGE = mat(0xd9783e, { roughness: 0.8, tex: 'tile' });
+const CREAM = mat(0xf3e8cc, { tex: 'plaster' });
 const SHUTTER = mat(0x3d6b52, { roughness: 0.8 });
 const IRON = mat(0x3a3f3c, { roughness: 0.6, metalness: 0.3 });
-const GRANITE = mat(0x8f8a84, { roughness: 0.8 });
+const GRANITE = mat(0x8f8a84, { roughness: 0.8, tex: 'stone' });
 const HELI = mat(0x58663f, { roughness: 0.6 });
 // Landmarks are plain by day and floodlit at night.
-const BRICK = floodMat(0xb85b3d, 0xff9a62, 0.4);
-const OPERA_WALL = floodMat(0xeedcb2, 0xffd59a, 0.45);
-const PALACE_WHITE = floodMat(0xf6f5f0, 0xfff1d8, 0.35);
-const POST_YELLOW = floodMat(0xeec567, 0xffd27a, 0.45);
-const MARKET_WALL = floodMat(0xf1e4c3, 0xffdfa6, 0.4);
+const BRICK = floodMat(0xb85b3d, 0xff9a62, 0.4, { tex: 'brick' });
+const OPERA_WALL = floodMat(0xeedcb2, 0xffd59a, 0.45, { tex: 'plaster' });
+const PALACE_WHITE = floodMat(0xf6f5f0, 0xfff1d8, 0.35, { tex: 'concrete' });
+const POST_YELLOW = floodMat(0xeec567, 0xffd27a, 0.45, { tex: 'plaster' });
+const MARKET_WALL = floodMat(0xf1e4c3, 0xffdfa6, 0.4, { tex: 'plaster' });
 const STATUE = floodMat(0xf0ede6, 0xffe6bf, 0.6);
 const BRONZE = floodMat(0x6b5536, 0xffb466, 0.5, { roughness: 0.45 });
 // Traffic signal lenses, lit day and night.
@@ -59,11 +59,11 @@ const PYLON = floodMat(0xf4f4f0, 0xfff0d6, 0.55, { roughness: 0.5 });
 const CABLE = floodMat(0xf4f4f0, 0x8fd2ff, 1.8, { roughness: 0.4 });
 // Aviation lights: a pale lens by day, red at night only.
 const BEACON = floodMat(0xd9d4cc, 0xff2211, 2.5);
-const SLATE = mat(0x5f5c66, { roughness: 0.7 });
+const SLATE = mat(0x5f5c66, { roughness: 0.7, tex: 'slate' });
 const SPIRE = mat(0xd6dae0, { roughness: 0.5 });
 const SPRAY = mat(0xeaf6fb, { roughness: 0.2, transparent: true, opacity: 0.75 });
 const AWNINGS = [0xc8433a, 0x2f7a4f, 0x3d6fb6, 0xe0b43a, 0xe2702e];
-const SHOP_WALLS = [0xf2c95e, 0xf4dd98, 0xf0b98e, 0xd7e3b5, 0xf3e6c8, 0xe9a96b].map((c) => mat(c));
+const SHOP_WALLS = [0xf2c95e, 0xf4dd98, 0xf0b98e, 0xd7e3b5, 0xf3e6c8, 0xe9a96b].map((c) => mat(c, { tex: 'plaster' }));
 // Scooter paints; riders' shirts come from the same list, so a pack of traffic needs few materials.
 const BIKE_PAINTS = [0xcc2e20, 0xf7f6f2, 0x3d6fb6, 0x2e3238, 0x7a828c, 0xe0b43a, 0x4a9a5b];
 const HELMETS = [0xf7f6f2, 0xc8433a, 0x3d6fb6, 0xe0b43a];
@@ -928,7 +928,7 @@ function sampan(): THREE.Group {
   const g = group();
   g.add(hull(0.5, 0.14, 0.06, M.wood));
   for (const [sx, sz] of CORNERS) g.add(box(0.012, 0.1, 0.012, M.dark, { x: sx * 0.05, y: 0.06, z: sz * 0.09 - 0.03 }));
-  g.add(box(0.15, 0.015, 0.26, TILE_ORANGE, { y: 0.16, z: -0.03 }));
+  g.add(box(0.15, 0.015, 0.26, mat(0xd9783e, { roughness: 0.8 }), { y: 0.16, z: -0.03 }));
   return g;
 }
 
@@ -1078,7 +1078,7 @@ export default function build(): CityScene {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) root.add(signal({ x: V1_X + sx * 0.65, z: AVE_Z + sz * (AVE_W / 2 + 0.1) }));
 
   // Two apartment blocks along the right edge, clear of Bitexco's forecourt.
-  const aptWall = mat(0xdcc6b8);
+  const aptWall = mat(0xdcc6b8, { tex: 'plaster' });
   const aptTrim = mat(0xf0e6dc);
   for (const [x, z, w, d, h] of [[8.85, -8.8, 1.2, 1.3, 3.0], [8.95, -6.75, 1.3, 1.2, 3.2]] as const) {
     root.add(building({ x, z, w, d, h, wall: aptWall, trim: aptTrim, windows: 'grid', roof: 'flat', floorH: 0.4 }));

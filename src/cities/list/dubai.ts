@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
-  Animator, M, beam, box, boat, car, cone, crosswalk, createBase, cylinder, dome, floodMat, group, lamp, mat, mergeStatic, patch, person, profile, rng, road, row,
-  waterMat,
+  Animator, M, beam, box, boat, car, cone, crosswalk, createBase, cylinder, dome, floodMat, group, lamp, mat, mergeStatic, patch, person, prism, profile, rng, road, row,
+  waterMat, area, lampMaterial,
   scatter, shape, tree, windowMaterial, type Place,
 } from '../../kit';
 import type { CityScene } from '../types';
@@ -10,14 +10,19 @@ import DHOW from '../shapes/dhow.shape';
 
 const SILVER = mat(0xdde5ec, { roughness: 0.25, metalness: 0.55 });
 const GLASS_BLUE = mat(0x86a7c2, { roughness: 0.2, metalness: 0.55 });
-const SAND = mat(0xe9cf9b);
-const SAND_LIGHT = mat(0xf0dcae);
-const DUNE = mat(0xe3bb7c);
-const DUNE_DARK = mat(0xd5a869);
+const SAND = mat(0xe9cf9b, { tex: 'sand' });
+const SAND_LIGHT = mat(0xf0dcae, { tex: 'sand' });
+const DUNE = mat(0xe3bb7c, { tex: 'sand' });
+const DUNE_DARK = mat(0xd5a869, { tex: 'sand' });
 const SEA = waterMat(0x2fc0cc);
 const LAKE = waterMat(0x3aa6d0);
-const ROAD = mat(0x585d66, { roughness: 0.95, surface: 'road' });
+const ROAD = mat(0x585d66, { roughness: 0.95, surface: 'road', tex: 'asphalt' });
 const WHITE = mat(0xf8f6f0);
+const WHITE_CONCRETE = mat(0xf8f6f0, { tex: 'concrete' });
+const PLAZA = mat(0xcfc7b8, { tex: 'pavers' });
+const PAVING = mat(0xc9c2b4, { tex: 'pavers' });
+const LAWN = mat(0x8fb86a, { tex: 'grass' });
+const PALM_ROAD = mat(0x6b6f76, { tex: 'asphalt' });
 const TEAL = mat(0x19a7b3, { roughness: 0.3, metalness: 0.3 });
 const GOLD = floodMat(0xe3b13c, 0xffa726, 0.9, { roughness: 0.3 });
 const CAR_COLORS = [0xf2f2f0, 0xd9dde2, 0x2f343b, 0xc8433a, 0xe9c545, 0x3d6fb6];
@@ -33,7 +38,7 @@ function burjKhalifa(p: Place): THREE.Group {
   const y0 = 0.3;
   const wingEnd = [13, 16, 18]; // first level at which each wing is gone
   const hex = mat(0xcfd9e2, { roughness: 0.3, metalness: 0.5 });
-  g.add(cylinder(2.0, 2.1, 0.3, mat(0xcfc7b8), { segments: 6 }));
+  g.add(cylinder(2.0, 2.1, 0.3, PLAZA, { segments: 6 }));
   // Hex core runs up the whole shaft, tapering, so it stays the tallest mass inside the stepped wings.
   g.add(cylinder(0.4, 0.62, levels * step + 0.01, hex, { y: y0, segments: 6 }));
   for (let k = 0; k < levels; k++) {
@@ -110,7 +115,7 @@ function burjAlArab(p: Place): THREE.Group {
     const [ax, az] = pathPts[i];
     const [bx, bz] = pathPts[i + 1];
     const len = Math.hypot(bx - ax, bz - az);
-    g.add(box(0.34, 0.07, len + 0.04, WHITE, { x: (ax + bx) / 2, z: (az + bz) / 2, y: 0.05, ry: Math.atan2(bx - ax, bz - az) }));
+    g.add(box(0.34, 0.07, len + 0.04, WHITE_CONCRETE, { x: (ax + bx) / 2, z: (az + bz) / 2, y: 0.05, ry: Math.atan2(bx - ax, bz - az) }));
   }
   return g;
 }
@@ -127,7 +132,7 @@ function ovalPts(a: number, b: number, n: number, rev = false): [number, number]
 /** Museum of the Future: upright oval ring with a hollow eye, calligraphy-window band on both faces. */
 function museumOfTheFuture(p: Place): THREE.Group {
   const g = group(p);
-  g.add(dome(1.6, mat(0x8fb86a), { squash: 0.3, segments: 20 }));
+  g.add(dome(1.6, LAWN, { squash: 0.3, segments: 20 }));
   const cy = 2.0;
   const depth = 1.0;
   const ring = profile(ovalPts(1.1, 1.6, 40), depth, SILVER, { holes: [ovalPts(0.55, 1.0, 32, true)], y: cy });
@@ -189,7 +194,7 @@ function emiratesTower(x: number, z: number, h: number, r: number, ry: number): 
 /** Elevated Dubai Metro viaduct down the road median with a shuttle train on top. */
 function metroLine(anim: Animator): THREE.Group {
   const g = group();
-  const concrete = mat(0xbfb9ae);
+  const concrete = mat(0xbfb9ae, { tex: 'concrete' });
   g.add(box(19.6, 0.14, 0.6, concrete, { y: 1.2, z: 0.9 }));
   g.add(box(19.6, 0.05, 0.12, M.steel, { y: 1.34, z: 0.9 }));
   for (const x of [-8.6, -6.4, -4.4, -0.7, 1.2, 5.0, 7.0, 9.0]) g.add(box(0.14, 1.2, 0.14, concrete, { x, z: 0.9 }));
@@ -260,44 +265,141 @@ function abra(x: number, z: number): THREE.Group {
 }
 
 /**
- * Palm Jumeirah: trunk with 16 fronds of villas, a crown disc and the crescent breakwater. The sand sits just above
- * the sea (0.05) and each frond is wider than its two villa rows, so a strip of beach runs along every frond.
+ * Palm Jumeirah: a trunk from the shore with 15 curved, tapering fronds of villas fanning from it, a crown disc, the
+ * crescent breakwater around them and Atlantis at its apex. Local frame: x across, z from the shore (0) out to sea.
+ * Overlapping sand slabs differ in height by more than 0.005.
  */
 function palmJumeirah(cx: number, cz: number): THREE.Group {
   const g = group({ x: cx, z: cz });
-  const H = 0.075;
-  const TERRA = mat(0xd98c5f);
-  const ROOF = mat(0xb9654a);
-  g.add(patch(0.5, 5.2, SAND, { h: H, z: -0.2 }));
-  g.add(cylinder(0.5, 0.5, H, SAND, { z: 2.35, segments: 16 }));
-  g.add(patch(0.14, 5.0, mat(0x6b6f76), { z: -0.2, y: H }));
-  const n = 8;
-  for (let i = 0; i < n; i++) {
-    const z = -2.5 + i * 0.62;
-    const u = (i - (n - 1) / 2) / ((n - 1) / 2);
-    const len = 1.95 - u * u * 0.9;
-    for (const s of [-1, 1]) {
-      g.add(patch(len, 0.34, SAND, { h: H, x: s * (0.25 + len / 2), z }));
-      const villas = Math.floor(len / 0.3);
-      for (let k = 0; k < villas; k++) {
-        const x = s * (0.5 + k * 0.3);
-        g.add(box(0.15, 0.1, 0.07, k % 2 ? WHITE : TERRA, { x, y: H, z: z + 0.09 }));
-        g.add(box(0.15, 0.1, 0.07, k % 2 ? TERRA : WHITE, { x, y: H, z: z - 0.09 }));
-      }
-      g.add(box(0.1, 0.08, 0.1, ROOF, { x: s * (0.25 + len), y: H, z }));
+  const TERRA = mat(0xd98c5f, { tex: 'plaster' });
+  const ROOF = mat(0xb9654a, { tex: 'tile' });
+  const CREAM = mat(0xefe3c8, { tex: 'plaster' });
+  const VILLAS = [WHITE, TERRA, CREAM, ROOF];
+  const ZC = 2.7; // crescent centre
+  const A = 3.5; // crescent half-width
+  const B = 2.7; // crescent depth
+  const inside = (x: number, z: number) => z < 1.9 || (x / (A - 0.4)) ** 2 + ((z - ZC) / (B - 0.4)) ** 2 < 1;
+
+  // Trunk with a median road and the crown disc.
+  g.add(patch(0.36, 3.3, SAND, { h: 0.09, z: 1.5 }));
+  g.add(patch(0.08, 3.0, PALM_ROAD, { z: 1.45, y: 0.09, h: 0.02 }));
+  g.add(cylinder(0.34, 0.34, 0.096, SAND, { z: 3.0, segments: 16 }));
+  g.add(cylinder(0.12, 0.12, 0.03, PALM_ROAD, { z: 3.0, y: 0.096, segments: 12 }));
+
+  // Fronds: [attach z along the trunk, angle from the sea direction, side].
+  const fronds: { z: number; th: number; side: number; cap: number }[] = [];
+  for (let i = 0; i < 7; i++) {
+    const th = ((100 - i * 12) * Math.PI) / 180;
+    const cap = 2.3 + 0.7 * Math.sin((i / 6) * Math.PI) + (i === 6 ? 0.2 : 0);
+    for (const side of [-1, 1]) fronds.push({ z: 0.65 + i * 0.34, th, side, cap });
+  }
+  fronds.push({ z: 3.0, th: 0, side: 1, cap: 2.0 });
+
+  fronds.forEach((f, fi) => {
+    const h = 0.072 + (fi % 3) * 0.006;
+    const kappa = f.th === 0 ? 0 : 0.2;
+    const pts: { x: number; z: number; dx: number; dz: number }[] = [];
+    let x = 0;
+    let z = f.z;
+    for (let s = 0; s <= f.cap; s += 0.1) {
+      const phi = Math.max(f.th - kappa * s, 0.08 * (f.th === 0 ? 0 : 1));
+      const dx = f.side * Math.sin(phi);
+      const dz = Math.cos(phi);
+      if (s > 0.35 && (!inside(x, z) || Math.abs(x) > 3.0)) break;
+      pts.push({ x, z, dx, dz });
+      x += dx * 0.1;
+      z += dz * 0.1;
     }
+    if (pts.length < 4) return;
+    // Frond road from the trunk out to the tapered tip.
+    const left: [number, number][] = [];
+    const right: [number, number][] = [];
+    pts.forEach((p, i) => {
+      const hw = 0.17 - 0.07 * (i / (pts.length - 1));
+      left.push([p.x - p.dz * hw, p.z + p.dx * hw]);
+      right.push([p.x + p.dz * hw, p.z - p.dx * hw]);
+    });
+    const e = pts[pts.length - 1];
+    const tip: [number, number] = [e.x + e.dx * 0.1, e.z + e.dz * 0.1];
+    g.add(area([...left, tip, ...right.reverse()], SAND, { h }));
+    // Villas on both sides of the frond road.
+    for (let i = 3; i < pts.length - 1; i += 2) {
+      const p = pts[i];
+      const ry = Math.atan2(p.dx, p.dz);
+      [-1, 1].forEach((sd, k) => {
+        const vx = p.x - p.dz * 0.075 * sd;
+        const vz = p.z + p.dx * 0.075 * sd;
+        g.add(box(0.07, 0.05, 0.1, VILLAS[(i + k + fi) % VILLAS.length], { x: vx, y: h, z: vz, ry }));
+        if ((i + k + fi) % 2 === 0) g.add(box(0.074, 0.014, 0.104, windowMaterial, { x: vx, y: h + 0.016, z: vz, ry }));
+      });
+    }
+    g.add(box(0.1, 0.07, 0.1, ROOF, { x: tip[0], y: h, z: tip[1] }));
+    g.add(box(0.1, 0.02, 0.1, GOLD, { x: tip[0], y: h + 0.07, z: tip[1] }));
+  });
+
+  // Crescent breakwater: an elliptical arc, tapering to both ends.
+  const arc = 106;
+  const n = 30;
+  const outer: [number, number][] = [];
+  const inner: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = -1 + (2 * i) / n;
+    const a = (t * arc * Math.PI) / 180;
+    const w = 0.07 + 0.09 * Math.cos((t * Math.PI) / 2) ** 0.6;
+    outer.push([Math.sin(a) * (A + w), ZC + Math.cos(a) * (B + w)]);
+    inner.push([Math.sin(a) * (A - w), ZC + Math.cos(a) * (B - w)]);
   }
-  const R = 3.0;
-  const N = 30;
-  for (let i = 0; i < N; i++) {
-    const a = -1.85 + (i / (N - 1)) * 3.7;
-    g.add(patch(0.5, 0.26, SAND_LIGHT, { h: H, x: Math.sin(a) * R, z: 0.2 + Math.cos(a) * R, ry: a }));
+  g.add(area([...outer, ...inner.reverse()], SAND_LIGHT, { h: 0.07 }));
+  // Crescent lights.
+  for (let i = 1; i < n; i += 2) {
+    const a = ((-1 + (2 * i) / n) * arc * Math.PI) / 180;
+    g.add(box(0.03, 0.06, 0.03, lampMaterial, { x: Math.sin(a) * (A - 0.02), y: 0.07, z: ZC + Math.cos(a) * (B - 0.02) }));
   }
-  const pink = mat(0xe7a6a0);
-  g.add(box(0.9, 0.5, 0.34, pink, { x: 0, y: H, z: 3.2 }));
-  g.add(box(0.3, 0.8, 0.34, pink, { x: -0.3, y: H, z: 3.2 }));
-  g.add(box(0.3, 0.8, 0.34, pink, { x: 0.3, y: H, z: 3.2 }));
-  g.add(box(0.5, 0.1, 0.34, WHITE, { x: 0, y: H + 0.5, z: 3.2 }));
+
+  // Atlantis at the apex: a pad, a base, two towers and the bridge between them.
+  const pink = mat(0xe7a6a0, { tex: 'plaster' });
+  const apex = ZC + B + 0.02;
+  g.add(cylinder(0.6, 0.6, 0.085, SAND_LIGHT, { z: apex, segments: 20 }));
+  g.add(box(1.0, 0.22, 0.42, pink, { z: apex, y: 0.085 }));
+  for (const s of [-1, 1]) {
+    g.add(box(0.3, 0.95, 0.32, pink, { x: s * 0.28, z: apex, y: 0.3 }));
+    for (let k = 0; k < 6; k++) g.add(box(0.32, 0.05, 0.34, windowMaterial, { x: s * 0.28, z: apex, y: 0.42 + k * 0.14 }));
+    g.add(box(0.22, 0.1, 0.24, WHITE, { x: s * 0.28, z: apex, y: 1.25 }));
+  }
+  g.add(box(0.5, 0.16, 0.3, WHITE, { z: apex, y: 0.95 }));
+  g.add(box(0.46, 0.04, 0.32, GOLD, { z: apex, y: 1.11 }));
+  g.add(box(0.7, 0.04, 0.16, windowMaterial, { z: apex + 0.27, y: 0.2 }));
+  return g;
+}
+
+/** Dubai Mall: a long stone podium with a lit window band, a glass atrium roof and a forecourt. */
+function dubaiMall(x: number, z: number): THREE.Group {
+  const g = group({ x, z });
+  g.add(patch(3.8, 2.0, PLAZA, { h: 0.03 }));
+  const stone = mat(0xd9ccb0, { tex: 'stone' });
+  g.add(box(3.2, 0.5, 1.3, stone, { y: 0.03 }));
+  g.add(box(3.24, 0.14, 1.34, windowMaterial, { y: 0.16 }));
+  g.add(box(3.3, 0.06, 1.4, mat(0xb9a98a, { tex: 'concrete' }), { y: 0.53 }));
+  g.add(box(1.4, 0.22, 0.9, GLASS_BLUE, { y: 0.59 }));
+  g.add(box(1.42, 0.04, 0.92, windowMaterial, { y: 0.7 }));
+  for (const s of [-1, 1]) {
+    g.add(box(0.5, 0.3, 0.5, stone, { x: s * 1.2, y: 0.59 }));
+    g.add(box(0.52, 0.05, 0.52, windowMaterial, { x: s * 1.2, y: 0.72 }));
+  }
+  g.add(box(1.0, 0.1, 0.05, GOLD, { y: 0.28, z: 0.68 }));
+  return g;
+}
+
+/** Motor yacht, bow toward +z (the follow heading). */
+function yacht(color: number): THREE.Group {
+  const g = group({ y: 0.05 });
+  const hull = mat(color);
+  g.add(prism([[-0.1, -0.3], [0.1, -0.3], [0.13, 0.08], [0, 0.34], [-0.13, 0.08]], 0.08, hull));
+  g.add(box(0.2, 0.07, 0.3, WHITE, { y: 0.08, z: -0.04 }));
+  g.add(box(0.21, 0.03, 0.2, windowMaterial, { y: 0.1, z: -0.04 }));
+  g.add(box(0.14, 0.06, 0.16, WHITE, { y: 0.15, z: -0.06 }));
+  g.add(box(0.015, 0.1, 0.015, M.steel, { y: 0.21, z: -0.1 }));
+  mergeStatic(g);
   return g;
 }
 
@@ -310,30 +412,38 @@ export default function build(): CityScene {
   root.add(patch(19.6, 6.4, SEA, { z: 6.6, h: 0.05 }));
   root.add(patch(19.6, 0.5, SAND_LIGHT, { z: 3.15, h: 0.07 }));
   // Pavement plaza strips.
-  root.add(patch(19.6, 1.2, mat(0xc9c2b4), { z: 2.5 }));
+  root.add(patch(19.6, 1.2, PAVING, { z: 2.5 }));
 
   // Sheikh Zayed Road.
   root.add(road(-9.8, 0.9, 9.8, 0.9, 1.9, { material: ROAD }));
-  root.add(patch(19.6, 0.4, mat(0xc9c2b4), { z: -0.55 }));
+  root.add(patch(19.6, 0.4, PAVING, { z: -0.55 }));
   root.add(row(-9.2, -0.2, 9.2, -0.2, 11, (x, z) => lamp({ x, z })));
   root.add(row(-9.2, 2.0, 9.2, 2.0, 11, (x, z) => lamp({ x, z })));
 
   // Burj Khalifa with its fountain lake.
-  root.add(patch(6.6, 6.6, mat(0xcfc7b8), { x: -6.2, z: -4.6 }));
-  root.add(patch(3.0, 3.2, mat(0x8fb86a), { x: -8.3, z: -8.2, h: 0.05 }));
+  root.add(patch(6.6, 6.6, PLAZA, { x: -6.2, z: -4.6 }));
+  root.add(patch(3.0, 3.2, LAWN, { x: -8.3, z: -8.2, h: 0.05 }));
   root.add(burjKhalifa({ x: -6.5, z: -6.8 }));
-  root.add(patch(5.2, 2.6, mat(0xe9e2d2), { x: -5.4, z: -2.6, h: 0.06 }));
+  root.add(patch(5.2, 2.6, mat(0xe9e2d2, { tex: 'pavers' }), { x: -5.4, z: -2.6, h: 0.06 }));
   root.add(patch(4.8, 2.2, LAKE, { x: -5.4, z: -2.6, h: 0.09 }));
-  for (const [x, z, h] of [[-6.6, -2.6, 0.9], [-5.4, -2.6, 1.2], [-4.2, -2.6, 0.9], [-5.4, -3.2, 0.6], [-5.4, -2.0, 0.6]] as const) {
-    root.add(cone(0.1, h, mat(0xe9f6fb, { transparent: true, opacity: 0.8 }), { x, z, y: 0.08, segments: 8 }));
-  }
+  // Fountain show: jets of the lake rise and fall out of phase; they glow at night.
+  const JET = floodMat(0xe9f6fb, 0x7fd0ff, 0.8);
+  const jets: [number, number, number][] = [[-6.6, -2.6, 0.9], [-5.4, -2.6, 1.3], [-4.2, -2.6, 0.9], [-5.4, -3.2, 0.6], [-5.4, -2.0, 0.6],
+    [-6.3, -3.1, 0.45], [-4.5, -3.1, 0.45], [-6.3, -2.1, 0.45], [-4.5, -2.1, 0.45]];
+  jets.forEach(([x, z, h], i) => {
+    const jet = cone(0.1, h, JET, { x, z, y: 0.08, segments: 8 });
+    jet.userData.dynamic = true;
+    anim.add((t) => jet.scale.set(1, 0.7 + 0.3 * Math.sin(t * 2.2 + i * 1.3), 1));
+    root.add(jet);
+  });
   root.add(patch(0.3, 2.4, WHITE, { x: -7.9, z: -2.6, h: 0.1 }));
   root.add(patch(0.3, 2.4, WHITE, { x: -2.9, z: -2.6, h: 0.1 }));
 
   // Dubai Frame and Museum of the Future.
-  root.add(patch(3.6, 2.4, mat(0x8fb86a), { x: -0.3, z: -6.8 }));
+  root.add(patch(3.6, 2.4, LAWN, { x: -0.3, z: -6.8 }));
   root.add(dubaiFrame({ x: -0.3, z: -6.8, ry: Math.PI / 4 }));
   root.add(museumOfTheFuture({ x: 3.8, z: -3.0, ry: Math.PI / 4 }));
+  root.add(dubaiMall(-0.2, -3.6));
 
   // Desert dunes with a camel.
   root.add(dome(2.6, DUNE, { x: 7.0, z: -7.2, squash: 0.45, segments: 20 }));
@@ -362,6 +472,12 @@ export default function build(): CityScene {
   root.add(emiratesTower(1.9, -8.4, 6.4, 0.55, 0));
   root.add(emiratesTower(3.1, -6.9, 4.7, 0.5, Math.PI));
   root.add(metroLine(anim));
+  // More Sheikh Zayed Road towers, varied in height and crown.
+  root.add(glassTower(-2.7, -8.6, 0.9, 0.9, 4.4, mat(0x7c9fbd, { roughness: 0.25, metalness: 0.5 }), 'slant'));
+  root.add(glassTower(-2.7, -6.3, 0.8, 0.8, 3.0, SILVER, 'prongs'));
+  root.add(glassTower(4.4, -0.9, 0.8, 0.8, 2.8, mat(0x86a7c2, { roughness: 0.25, metalness: 0.5 }), 'spire'));
+  root.add(glassTower(-6.0, 2.7, 0.8, 0.8, 2.0, mat(0xb8c6d1, { roughness: 0.3, metalness: 0.4 }), 'flat'));
+  root.add(glassTower(5.0, 2.7, 0.7, 0.7, 1.7, mat(0x7fb4bd, { roughness: 0.25, metalness: 0.5 }), 'slant'));
   root.add(glassTower(-9.0, 2.6, 0.8, 0.8, 2.4, mat(0x6f94b3, { roughness: 0.25, metalness: 0.5 }), 'dome'));
   root.add(crosswalk(-2.6, 0.9, 1.9, { ry: Math.PI / 2 }));
   root.add(crosswalk(3.2, 0.9, 1.9, { ry: Math.PI / 2 }));
@@ -382,7 +498,7 @@ export default function build(): CityScene {
   for (let i = 0; i < 5; i++) root.add(anim.follow(emirati(0, 0, i + 1), promenade, 0.22, i / 5, true));
 
   // Palm Jumeirah (left/front) and Burj Al Arab (right/front).
-  root.add(palmJumeirah(-5.0, 6.3));
+  root.add(palmJumeirah(-5.0, 3.5));
   root.add(burjAlArab({ x: 6.6, z: 7.0 }));
 
   // Traffic.
@@ -405,6 +521,10 @@ export default function build(): CityScene {
   for (const [x, z] of [[-9.1, 4.2], [-1.4, 9.2]] as const) {
     root.add(anim.bob(abra(x, z), 0.015, 1.4));
   }
+  // Marina yachts: two cruising the lane between the dhows and the Burj Al Arab.
+  const yachtLoop: [number, number][] = [[3.85, 4.4], [4.85, 4.4], [4.85, 9.2], [3.85, 9.2]];
+  root.add(anim.follow(yacht(0x27466b), yachtLoop, 0.55, 0, true));
+  root.add(anim.follow(yacht(0xf2f2f0), yachtLoop, 0.55, 0.5, true));
 
   return { root, update: anim.update };
 }

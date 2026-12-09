@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { M, lampMaterial, mat, windowMaterial } from './materials';
+import { M, lampMaterial, mat, rainMat, windowMaterial } from './materials';
 import { mergeStatic } from './merge';
 
 /**
@@ -486,11 +486,12 @@ const HAIR = [mat(0x2a211c, { surface: 'none' }), mat(0x6b4a2e, { surface: 'none
 /**
  * Pedestrian, ~0.23 tall (1 unit ≈ 8 m): trousers, a flared coat with arms,
  * head with hair. `umbrella` adds a domed canopy held in the right hand and
- * tilted forward. Without `ry`, a figure placed by `x`/`z` faces a direction
+ * tilted forward; it shows only while it rains, unless `parasol` makes it a
+ * sunshade carried in any weather. Without `ry`, a figure placed by `x`/`z` faces a direction
  * hashed from its position, so crowds do not all face +z. Pre-merged per
  * material, so it can be handed to `Animator.follow` as is.
  */
-export function person(p: Place & { color?: THREE.ColorRepresentation; umbrella?: THREE.ColorRepresentation } = {}): THREE.Group {
+export function person(p: Place & { color?: THREE.ColorRepresentation; umbrella?: THREE.ColorRepresentation; parasol?: boolean } = {}): THREE.Group {
   const placed = p.x !== undefined || p.z !== undefined;
   const facing = (((Math.sin((p.x ?? 0) * 12.9898 + (p.z ?? 0) * 78.233) * 43758.5453) % 1) + 1) % 1;
   const g = group({ ...p, ry: p.ry ?? (placed ? facing * Math.PI * 2 : 0) });
@@ -505,9 +506,13 @@ export function person(p: Place & { color?: THREE.ColorRepresentation; umbrella?
     // Canopy about 1.4 shoulder widths across, domed, over the right shoulder and tipped into the rain.
     const u = group({ x: 0.04, y: 0.17 });
     u.rotation.x = -0.18;
-    u.add(cylinder(0.004, 0.004, 0.13, M.dark, { segments: 3 }));
-    u.add(lathe([[0.085, 0], [0.078, 0.015], [0.055, 0.035], [0.025, 0.048], [0, 0.052]], mat(p.umbrella, { surface: 'none' }), { y: 0.1, segments: 8 }));
-    u.add(cylinder(0.003, 0.003, 0.02, M.dark, { y: 0.15, segments: 3 }));
+    const pole = p.parasol ? M.dark : rainMat(0x2b2d33);
+    const canopy = p.parasol ? mat(p.umbrella, { surface: 'none' }) : rainMat(p.umbrella);
+    u.add(cylinder(0.004, 0.004, 0.13, pole, { segments: 3 }));
+    u.add(lathe([[0.085, 0], [0.078, 0.015], [0.055, 0.035], [0.025, 0.048], [0, 0.052]], canopy, { y: 0.1, segments: 8 }));
+    u.add(cylinder(0.003, 0.003, 0.02, pole, { y: 0.15, segments: 3 }));
+    // The shadow pass cannot see a rain umbrella being clipped away, so it casts none.
+    if (!p.parasol) for (const c of u.children) c.castShadow = false;
     g.add(u);
   }
   mergeStatic(g);

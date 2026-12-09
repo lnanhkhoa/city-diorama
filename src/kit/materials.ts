@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TILE } from './base';
 import { SHORE_MAX, waterShore } from './shore';
-import { cityLight, glslColor, patchSurface, surfaceUniforms, type SurfaceRole } from './surface';
+import { cityLight, glslColor, patchSurface, surfaceUniforms, type SurfaceRole, type Tex } from './surface';
 
 export interface MatOptions {
   roughness?: number;
@@ -13,6 +13,11 @@ export interface MatOptions {
   flat?: boolean;
   /** How weather lies on it (see `SurfaceRole`); default `ground`, or `none` when `emissive` is set. */
   surface?: SurfaceRole;
+  /**
+   * Procedural detail painted by the shader (see `Tex`): brick courses, roof tiles, paving joints. Ignored on `surface:
+   * 'none'`. Patterns are fixed in world space, so keep them off moving objects, where they would slide across.
+   */
+  tex?: Tex;
 }
 
 const cache = new Map<string, THREE.MeshStandardMaterial>();
@@ -23,7 +28,7 @@ const cache = new Map<string, THREE.MeshStandardMaterial>();
  */
 export function mat(color: THREE.ColorRepresentation, o: MatOptions = {}): THREE.MeshStandardMaterial {
   const surface = o.surface ?? (o.emissive === undefined ? 'ground' : 'none');
-  const key = `${new THREE.Color(color).getHexString()}|${o.roughness ?? 0.85}|${o.metalness ?? 0}|${o.emissive ?? ''}|${o.emissiveIntensity ?? 1}|${o.transparent ?? false}|${o.opacity ?? 1}|${o.flat ?? false}|${surface}`;
+  const key = `${new THREE.Color(color).getHexString()}|${o.roughness ?? 0.85}|${o.metalness ?? 0}|${o.emissive ?? ''}|${o.emissiveIntensity ?? 1}|${o.transparent ?? false}|${o.opacity ?? 1}|${o.flat ?? false}|${surface}|${o.tex ?? ''}`;
   let m = cache.get(key);
   if (!m) {
     m = new THREE.MeshStandardMaterial({
@@ -36,7 +41,7 @@ export function mat(color: THREE.ColorRepresentation, o: MatOptions = {}): THREE
       opacity: o.opacity ?? 1,
       flatShading: o.flat ?? false,
     });
-    patchSurface(m, surface);
+    patchSurface(m, surface, o.tex);
     cache.set(key, m);
   }
   return m;
@@ -241,14 +246,38 @@ export const lampMaterial = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.15,
 });
 
+const rainCache = new Map<number, THREE.MeshStandardMaterial>();
+
+/**
+ * Material of things people only carry in rain (umbrellas): drawn while
+ * `surfaceUniforms.uWet` says it is raining, clipped away otherwise. Untouched
+ * by weather, like `mat(color, { surface: 'none' })`. The shadow pass does not
+ * see the clip, so meshes using it should not cast shadows.
+ */
+export function rainMat(color: THREE.ColorRepresentation): THREE.MeshStandardMaterial {
+  const hex = new THREE.Color(color).getHex();
+  let m = rainCache.get(hex);
+  if (m) return m;
+  m = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85 });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uWet = surfaceUniforms.uWet;
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'uniform float uWet;\nvoid main() {')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif (uWet < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
+  };
+  m.customProgramCacheKey = () => 'kit-rain';
+  rainCache.set(hex, m);
+  return m;
+}
+
 const floodCache = new Map<string, { m: THREE.MeshStandardMaterial; peak: number }>();
 
 /**
  * Surface floodlit at night (a statue, a stadium pitch): plain `color` by day,
  * glowing `glow` at `peak` intensity at full night. Follows `setCityLights`.
  */
-export function floodMat(color: THREE.ColorRepresentation, glow: THREE.ColorRepresentation, peak: number, o: Pick<MatOptions, 'roughness' | 'flat'> = {}): THREE.MeshStandardMaterial {
-  const key = `${new THREE.Color(color).getHexString()}|${new THREE.Color(glow).getHexString()}|${peak}|${o.roughness ?? 0.85}|${o.flat ?? false}`;
+export function floodMat(color: THREE.ColorRepresentation, glow: THREE.ColorRepresentation, peak: number, o: Pick<MatOptions, 'roughness' | 'flat' | 'tex'> = {}): THREE.MeshStandardMaterial {
+  const key = `${new THREE.Color(color).getHexString()}|${new THREE.Color(glow).getHexString()}|${peak}|${o.roughness ?? 0.85}|${o.flat ?? false}|${o.tex ?? ''}`;
   let f = floodCache.get(key);
   if (!f) {
     f = {
@@ -256,7 +285,7 @@ export function floodMat(color: THREE.ColorRepresentation, glow: THREE.ColorRepr
       peak,
     };
     // Statues and pitches take snow like any ground (snow on heads and shoulders).
-    patchSurface(f.m, 'ground');
+    patchSurface(f.m, 'ground', o.tex);
     floodCache.set(key, f);
   }
   return f.m;
@@ -368,20 +397,20 @@ export function setCityLights(level: number): void {
 
 /** Common palette. Cities may also call `mat()` for one-off colours. */
 export const M = {
-  get asphalt() { return mat(0x5d636b, { roughness: 0.95, surface: 'road' }); },
+  get asphalt() { return mat(0x5d636b, { roughness: 0.95, surface: 'road', tex: 'asphalt' }); },
   get roadLine() { return mat(0xf2efe6); },
-  get pavement() { return mat(0xc9c4ba); },
-  get cobble() { return mat(0x8d8f93, { roughness: 0.9 }); },
-  get stone() { return mat(0xd9cdb6); },
-  get limestone() { return mat(0xe8dcc3); },
-  get sandstone() { return mat(0xd6b47e); },
+  get pavement() { return mat(0xc9c4ba, { tex: 'pavers' }); },
+  get cobble() { return mat(0x8d8f93, { roughness: 0.9, tex: 'cobble' }); },
+  get stone() { return mat(0xd9cdb6, { tex: 'stone' }); },
+  get limestone() { return mat(0xe8dcc3, { tex: 'stone' }); },
+  get sandstone() { return mat(0xd6b47e, { tex: 'stone' }); },
   get marble() { return mat(0xf3efe7, { roughness: 0.5 }); },
-  get brick() { return mat(0xb5583f); },
-  get terracotta() { return mat(0xc9693f); },
+  get brick() { return mat(0xb5583f, { tex: 'brick' }); },
+  get terracotta() { return mat(0xc9693f, { tex: 'tile' }); },
   get ochre() { return mat(0xe0a75e); },
-  get slate() { return mat(0x5f6b7a, { roughness: 0.7 }); },
+  get slate() { return mat(0x5f6b7a, { roughness: 0.7, tex: 'slate' }); },
   get copper() { return mat(0x6fae96, { roughness: 0.6 }); },
-  get concrete() { return mat(0xbfc2c4); },
+  get concrete() { return mat(0xbfc2c4, { tex: 'concrete' }); },
   get white() { return mat(0xf7f6f2); },
   get dark() { return mat(0x2e3238); },
   get steel() { return mat(0x9aa3ab, { roughness: 0.4, metalness: 0.6 }); },
@@ -389,13 +418,13 @@ export const M = {
   get glass() { return mat(0x8fb4cf, { roughness: 0.15, metalness: 0.5 }); },
   get glassDark() { return mat(0x4f6b85, { roughness: 0.15, metalness: 0.6 }); },
   get gold() { return mat(0xe1b13a, { roughness: 0.3, metalness: 0.8 }); },
-  get grass() { return mat(0x8cc063); },
-  get grassDark() { return mat(0x5e9b46); },
+  get grass() { return mat(0x8cc063, { tex: 'grass' }); },
+  get grassDark() { return mat(0x5e9b46, { tex: 'grass' }); },
   get leaf() { return mat(0x5fa046, { flat: true }); },
   get leafDark() { return mat(0x3f7d3a, { flat: true }); },
   get trunk() { return mat(0x7a5536); },
   get water() { return waterMat(0x4fa3d1); },
-  get sand() { return mat(0xe9d3a3); },
+  get sand() { return mat(0xe9d3a3, { tex: 'sand' }); },
   get wood() { return mat(0x9c6b43); },
   get snow() { return mat(0xf4f7fb, { roughness: 0.9 }); },
   get red() { return mat(0xc8433a); },
